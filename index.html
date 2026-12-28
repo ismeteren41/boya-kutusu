@@ -32,15 +32,16 @@
   <main id="ekran-menu" class="ekran">
     <div class="vitrin">
       <h1><canvas id="baslikTuvali" aria-hidden="true"></canvas><span class="gizli" id="baslikYazisi"></span></h1>
-      <canvas id="vitrinTuvali" aria-hidden="true"></canvas>
+      <div class="kucukTahta" id="vitrinKabi"><canvas id="vitrinTuvali" aria-hidden="true"></canvas></div>
     </div>
     <div class="yan">
+      <!-- Atölyedeki eşyalar: her biri başka biçimde, elle bırakılmış gibi. -->
       <div class="menuListe">
         <button type="button" id="oynaDugmesi" class="ana"></button>
-        <button type="button" data-git="bolumler" data-metin="bolumler"></button>
+        <button type="button" id="bolumlerDugmesi" data-git="bolumler" data-metin="bolumler"></button>
         <button type="button" id="dolapDugmesi" data-git="dolap"></button>
         <button type="button" id="nasilDugmesi" data-metin="nasil"></button>
-        <button type="button" data-git="ayarlar" data-metin="ayarlar"></button>
+        <button type="button" id="ayarlarDugmesi" data-git="ayarlar" data-metin="ayarlar"></button>
         <button type="button" id="paylasDugmesi" hidden></button>
       </div>
       <div class="secim" role="group" data-etiket="dilSec">
@@ -53,27 +54,25 @@
   <main id="ekran-bolumler" class="ekran" hidden>
     <div class="ust">
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
-      <h2 data-metin="bolumler"></h2>
+      <h2 data-baslik="bolumler"></h2>
     </div>
     <nav id="bolumSecici" data-etiket="bolumler"></nav>
-    <p class="ipucu" data-metin="bolumAciklama"></p>
   </main>
 
   <main id="ekran-dolap" class="ekran" hidden>
     <div class="ust">
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
-      <h2 data-metin="dolap"></h2>
+      <h2 data-baslik="dolap"></h2>
     </div>
-    <div id="onizleme" role="img"><canvas id="onizlemeTuvali"></canvas></div>
+    <div id="onizleme" role="img"><div class="kucukTahta" id="onizlemeKabi"><canvas id="onizlemeTuvali"></canvas></div></div>
     <p id="secilenAd"></p>
-    <p class="ipucu" data-metin="dolapAciklama"></p>
     <div id="renkListesi"></div>
   </main>
 
   <main id="ekran-ayarlar" class="ekran" hidden>
     <div class="ust">
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
-      <h2 data-metin="ayarlar"></h2>
+      <h2 data-baslik="ayarlar"></h2>
     </div>
     <div class="ayar">
       <label for="muzikKaydirici" data-metin="muzikSesi"></label>
@@ -112,14 +111,15 @@
     <section class="bilgi">
       <div id="sayac" aria-live="polite">
         <b id="kalanSayi"></b>
-        <span><span id="kalanEtiket"></span><small id="kalanNot"></small></span>
+        <span id="kalanEtiket"></span>
       </div>
+      <!-- Boya tüpü: her 10 yeni karede dolar, ağzından +1 çıkar. -->
       <div id="boyaSayaci" role="progressbar" aria-valuemin="0" aria-valuemax="10">
-        <div id="sayacHucreleri"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="tup"><u></u><i id="tupBoya"></i></div>
+        <span class="tupKapagi"></span>
         <b>+1</b>
       </div>
-      <p id="kucukBilgi"><span id="hamleYazisi"></span><span id="yuzdeYazisi"></span></p>
-      <p id="odulCipi" class="yalnizBolum"></p>
+      <button type="button" id="odulCipi" class="yalnizBolum"></button>
     </section>
 
     <section id="ogreticiKutusu" class="yalnizOgretici">
@@ -129,7 +129,7 @@
     </section>
 
     <div id="sahne" tabindex="-1" data-etiket="oyunAlani">
-      <canvas id="tuval" role="img" data-etiket="oyunAlani"></canvas>
+      <div id="tahta"><canvas id="tuval" role="img" data-etiket="oyunAlani"></canvas></div>
     </div>
 
     <footer>
@@ -141,10 +141,12 @@
       </div>
     </footer>
 
+    <div id="karartma" hidden></div>
     <canvas id="kutlamaTuvali" aria-hidden="true" hidden></canvas>
 
     <div id="bitisPaneli" role="dialog" aria-labelledby="bitisBaslik" hidden>
       <div class="kart">
+        <canvas id="bitisKupu" aria-hidden="true"></canvas>
         <h2 id="bitisBaslik"></h2>
         <div id="bitisYildiz" class="yildizlar" role="img"></div>
         <strong id="kusursuz" hidden></strong>
@@ -184,6 +186,7 @@
   <script src="ses.js"></script>
   <script src="ipucu.js"></script>
   <script src="cizim.js"></script>
+  <script src="yuz.js"></script>
   <script src="kutlama.js"></script>
   <script src="paylas.js"></script>
   <script src="oyun.js"></script>

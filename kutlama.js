@@ -15,9 +15,12 @@ const Kutlama = (function () {
   // ayar: { renk, b, tahta (ekrandaki dikdörtgen), x, y (karenin yeri), sahne, bitince(atlandi) }
   function basla(ayar) {
     iptal();
-    k = { a: ayar, basla: performance.now(), once: 0, damlalar: [], vurulan: 0, sarsinti: -1000, kimlik: 0, tuz: 1 };
+    k = { a: ayar, basla: performance.now(), once: 0, damlalar: [], vurulan: 0, sarsinti: -1000, kimlik: 0, tuz: 1, agir: 0 };
     const t = tuval();
     t.hidden = false;
+    document.getElementById('karartma').hidden = false;
+    k.en = t.clientWidth;
+    k.boy = t.clientHeight;
     sicrat(ayar.x, ayar.y, 34, ayar.b * 9);
     ciz(k.basla);
     k.kimlik = requestAnimationFrame(dongu);
@@ -29,6 +32,7 @@ const Kutlama = (function () {
     const t = tuval();
     t.getContext('2d').clearRect(0, 0, t.width, t.height);
     t.hidden = true;
+    document.getElementById('karartma').hidden = true;
   }
 
   function iptal() {
@@ -46,6 +50,7 @@ const Kutlama = (function () {
 
   function dongu(simdi) {
     if (simdi - k.basla >= KUTLAMA_SURESI) { son(false); return; }
+    if (k.once && simdi - k.once > 28) k.agir++;
     ciz(simdi);
     k.kimlik = requestAnimationFrame(dongu);
   }
@@ -128,9 +133,21 @@ const Kutlama = (function () {
     });
   }
 
+  function lekeHazirla(R, renk, oran) {
+    const yari = R * 1.75;
+    const h = bosTuval(2 * yari, 2 * yari, oran);
+    leke(h.c, yari, yari + 6, R * 1.02, tonla(renk, -0.45), 5, 9);
+    leke(h.c, yari, yari, R, renk, 5, 9);
+    // Islak boyanın derinliği: içte hafif açık bir göl.
+    leke(h.c, yari - R * 0.08, yari - R * 0.08, R * 0.68, tonla(renk, 0.1), 17, 0);
+    return { tuval: h.tuval, yari: yari };
+  }
+
   function ciz(simdi) {
     const t = tuval(), a = k.a, renk = a.renk;
-    const oran = pikselOrani(), en = t.clientWidth, boy = t.clientHeight;
+    // Tam ekran ve kısa süreli: 2x yeter. Ölçü başta bir kez okunur.
+    // Kareler gecikirse (zayıf cihaz) çözünürlük bir kez düşer.
+    const oran = Math.min(k.agir > 3 ? 1 : 2, pikselOrani()), en = k.en, boy = k.boy;
     if (t.width !== Math.ceil(en * oran) || t.height !== Math.ceil(boy * oran)) {
       t.width = Math.ceil(en * oran);
       t.height = Math.ceil(boy * oran);
@@ -147,8 +164,6 @@ const Kutlama = (function () {
     const sx = Math.sin(simdi / 17) * 7 * sars, sy = Math.cos(simdi / 13) * 6 * sars;
     a.sahne.style.transform = sars ? 'translate(' + sx + 'px,' + sy + 'px)' : '';
 
-    c.fillStyle = 'rgba(9,24,19,' + 0.74 * sinirla(gecen / 500) + ')';
-    c.fillRect(0, 0, en, boy);
     c.save();
     c.translate(sx, sy);
 
@@ -157,11 +172,12 @@ const Kutlama = (function () {
     const mx = tahta.left + tahta.width / 2, my = tahta.top + tahta.height / 2;
     const yay = yavasla(sinirla(gecen / 700));
     const px = a.x + (mx - a.x) * yay, py = a.y + (my - a.y) * yay;
-    const R = a.b * 0.5 + (Math.min(en * 0.4, Math.max(tahta.width, tahta.height) * 0.52) - a.b * 0.5) * yay;
-    leke(c, px, py + 6, R * 1.02, tonla(renk, -0.45), 5, 9);
-    leke(c, px, py, R, renk, 5, 9);
-    // Islak boyanın derinliği: içte hafif açık bir göl.
-    leke(c, px - R * 0.08, py - R * 0.08, R * 0.68, tonla(renk, 0.1), 17, 0);
+    const Rson = Math.min(en * 0.4, Math.max(tahta.width, tahta.height) * 0.52);
+    const R = a.b * 0.5 + (Rson - a.b * 0.5) * yay;
+    // Leke bir kez çizilir, sonra yalnız büyütülerek basılır.
+    if (!k.leke) k.leke = lekeHazirla(Rson, renk, oran);
+    const olcu = R / Rson * k.leke.yari;
+    c.drawImage(k.leke.tuval, px - olcu, py - olcu, 2 * olcu, 2 * olcu);
     // Alt kenardan süzülen akıntılar.
     const ak = sinirla((gecen - 600) / 1700);
     [-0.62, -0.25, 0.2, 0.55].forEach(function (g, i) {
@@ -189,16 +205,13 @@ const Kutlama = (function () {
       d.y += d.vy * dt;
       return d.y < boy + 20;
     });
+    if (!k.tonlar) k.tonlar = [renk, tonla(renk, 0.45), tonla(renk, -0.3)];
     k.damlalar.forEach(function (d) {
       const boyu = Math.hypot(d.vx, d.vy);
-      c.save();
-      c.translate(d.x, d.y);
-      c.rotate(Math.atan2(d.vy, d.vx));
-      c.fillStyle = d.acik > 0.75 ? tonla(renk, 0.45) : d.acik < 0.2 ? tonla(renk, -0.3) : renk;
+      c.fillStyle = k.tonlar[d.acik > 0.75 ? 1 : d.acik < 0.2 ? 2 : 0];
       c.beginPath();
-      c.ellipse(0, 0, d.r * (1 + Math.min(1.2, boyu / 600)), d.r, 0, 0, Math.PI * 2);
+      c.ellipse(d.x, d.y, d.r * (1 + Math.min(1.2, boyu / 600)), d.r, Math.atan2(d.vy, d.vx), 0, Math.PI * 2);
       c.fill();
-      c.restore();
     });
     // 2) Levha iner, yıldızlar sırayla çakılır.
     const s = Math.min(46, en * 0.11);
@@ -264,7 +277,8 @@ const Kutlama = (function () {
     kutuYolu(c, kb * 0.07, kb * 0.0, kb * 0.86, kb * 0.97, [kb * 0.22, kb * 0.22, kb * 0.22, kb * 0.22]);
     c.fill();
     kupCiz(c, kb, { renk: renk, kare: { x: 0, y: 0 }, bakis: faz < 0.5 ? 'yukari' : 'asagi',
-      ezilme: faz < 0.2 ? faz * 5 : 0, goz: !(gecen > 1700 && gecen < 2150) });
+      ezilme: faz < 0.2 ? faz * 5 : 0,
+      yuz: { goz: gecen > 900 ? 'mutlu' : 'buyuk', kas: '', agiz: 'buyukGulus', bak: { x: 0, y: 0 }, sx: 1, sy: 1, dx: 0, dy: 0, don: 0, z: -1 } });
     c.restore();
 
     c.restore();

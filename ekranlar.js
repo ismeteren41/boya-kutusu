@@ -59,24 +59,26 @@ function ogreticiAc(menuden) {
 
 // ---- Çizimler ----
 
-// Küçük çizimler (SVG). Yazı işaretleri yerine kullanılır.
+// Küçük çizimler (SVG): kalın, dolu ve elle kesilmiş gibi hafif eğri. Hepsi aynı elden.
 function svg(ic, sinif) {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (sinif ? ' class="' + sinif + '"' : '') + '>' + ic + '</svg>';
 }
-const YILDIZ_YOLU = '<path d="M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.5L12 16.8 6.2 20.1l1.4-6.5-4.9-4.4 6.5-.7z"/>';
-// Kapalı ses düğmesinde üstünü çizen çizgi (.cizik) görünür.
+function yol_(d) { return '<path d="' + d + '"/>'; }
+const YILDIZ_YOLU = yol_('M12.3 1.8l2.9 6.1 6.8.9-4.9 4.7 1.3 6.9-6.2-3.4-6 3.6 1.1-6.9-5-4.6 6.7-1.1z');
+const HOPARLOR = 'M2.6 8.7l4.3-.3L12.6 3.6l.5 16.7-6-4.6-4.4-.1z';
+// Kapalı ses düğmesinde üstünü çizen bant (.cizik) görünür.
+const CIZIK = '<path class="cizik" d="M2.2 4.4L4.7 2.1 21.9 19.4l-2.5 2.5z"/>';
 const SIMGE = {
-  geri: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
-  geriAl: svg('<path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/>'),
-  bastan: svg('<path d="M4 12a8 8 0 1 0 3-6.200M4 3v5h5"/>'),
-  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
-  bolumler: svg('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),
-  muzik: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="cizik" d="M3 3l18 18"/>'),
-  efekt: svg('<path d="M4 9h4l5-4v14l-5-4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="cizik" d="M3 3l18 18"/>'),
-  goz: svg('<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  geri: svg(yol_('M2.4 11.7L11 3.6l.3 4.9 10.3-.3.1 7.4-10.5-.2.2 5z')),
+  geriAl: svg(yol_('M2.3 8.9L9.6 2.6l.1 4.1c7.4-.6 12.1 3 11.9 8.4-.2 4.700-4 7-10.100 6.500l.3-4.300c3.600.3 5.300-.6 5.400-2.500.1-2.300-2.700-3.600-7.400-3.200l.1 4.2z')),
+  bastan: svg(yol_('M11.8 3.1c5.6-.3 9.7 3.900 9.500 9.2-.2 5.200-4.300 9.100-9.500 8.800-4.700-.2-8.300-3.400-9-7.900l4.2-.7c.4 2.600 2.3 4.500 5 4.600 3 .2 5.1-1.9 5.200-4.800.1-3-2.300-5.200-5.300-4.900l-1.2.3 1.900 2.600-8.200.5L6.100 3.200l1.8 2.3c1.2-1.400 2.3-2.300 3.900-2.400z')),
+  menu: svg(yol_('M3.2 4.3l17.9-.6.3 3.9-18 .5zM2.7 10.4l16.6.2-.2 3.8-16.5-.1zM3.4 16.500l17.800-.4.1 3.900-17.700.3z')),
+  bolumler: svg(yol_('M2.8 3.1l7.9-.4.2 8-8.200.2zM13.600 2.800l7.800.5-.4 7.600-7.600-.3zM3.100 13.400l7.600.3-.3 7.700-7.500-.4zM13.300 13.200l8.200.2-.2 8.200-7.900-.3z')),
+  muzik: svg(yol_('M8.2 4.9L21 2.3l.2 13.6c0 2.2-1.9 3.9-4.2 3.800-2-.1-3.400-1.400-3.200-3.100.2-2.1 2.8-3.400 4.900-2.6l-.2-6-7 1.5.1 9.200c-.1 2.200-2 3.800-4.3 3.6-1.900-.2-3.200-1.500-3-3.2.3-2 2.600-3.200 4.800-2.6z') + CIZIK),
+  efekt: svg(yol_(HOPARLOR + 'M15.200 8.200c2.900 1.700 3 5.900.2 7.800l-1.600-2.300c1.100-.9 1.100-2.400-.1-3.2zM17.300 4.1c6 3.400 6.300 12.200.4 16l-1.6-2.500c4-2.700 3.800-8.400-.2-10.900z') + CIZIK),
+  goz: svg('<path fill-rule="evenodd" d="M1.4 12.2C4 7.3 7.7 5 12.2 5.1c4.400.1 8 2.500 10.400 7-2.600 4.600-6.200 6.900-10.700 6.800-4.400-.1-7.900-2.400-10.500-6.700zM12 8.2a3.9 3.9 0 1 0 .1 7.800 3.9 3.9 0 0 0-.1-7.800z"/>'),
   yildiz: svg(YILDIZ_YOLU, 'yildiz')
 };
-const KILIT = svg('<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/>', 'kilit');
 
 function yildizSimgeleri(adet, toplam) {
   let html = '';
@@ -92,12 +94,30 @@ function damla(renk) {
 
 function renkAdi(no) { return metin('renk' + no); }
 
+// Bölümün küçük teneke kutusu: gerçek haritası; bitmişse oyuncunun rengine boyalı.
+function kucukHarita(tuval_, no, boyali) {
+  const bolum_ = bolumOku(BOLUMLER[no].harita);
+  const b = (window.innerHeight > 700 ? (window.innerWidth > 900 ? 118 : 90) : 68) / Math.max(bolum_.en, bolum_.boy + 0.4);
+  const hazir = tahtaHazirla(bolum_, b, pikselOrani());
+  const c = tuvalKur(tuval_, hazir.en, hazir.boy, 3);
+  c.drawImage(hazir.alt, 0, 0, hazir.en, hazir.boy);
+  if (boyali) {
+    boyaCiz(c, bolum_.zemin.map(function (n) { return { x: n % bolum_.en, y: Math.floor(n / bolum_.en), no: n }; }),
+      hazir.zeminMi, hazir.zeminMi, b, RENKLER[kayit.renk]);
+  }
+  c.drawImage(hazir.ust, 0, 0, hazir.en, hazir.boy);
+  if (!boyali) { // henüz boyanmamış: başlangıç noktası
+    daire(c, (bolum_.baslangic % bolum_.en + 0.5) * b, (Math.floor(bolum_.baslangic / bolum_.en) + 0.5) * b, b * 0.28, GORUNUM.murekkep);
+  }
+}
+
 function seciciCiz() {
   const kutu = $('bolumSecici');
   if (!kutu.children.length) {
     BOLUMLER.forEach(function (_, i) {
       const dugme = document.createElement('button');
       dugme.type = 'button';
+      dugme.innerHTML = '<b></b><canvas aria-hidden="true"></canvas><span class="sira"></span>';
       dugme.addEventListener('click', function () { Ses.cal('tik'); bolumeGit(i); });
       kutu.appendChild(dugme);
     });
@@ -105,10 +125,13 @@ function seciciCiz() {
   Array.from(kutu.children).forEach(function (dugme, i) {
     const yildiz = kayit.yildiz[i] || 0;
     const odul = yildiz < 3;
-    dugme.innerHTML = '<b>' + (i + 1) + '</b><span class="sira">' +
-      (yildiz ? yildizSimgeleri(yildiz, 3) : '') + '</span>' +
-      (odul ? '<span class="serit" style="--renk:' + RENKLER[i + 1] + '"></span>' : '<span></span>');
+    const resim = dugme.children[1], anahtar = [yildiz > 0, kayit.renk, pikselOrani(), window.innerHeight > 700].join();
+    if (resim.dataset.cizim !== anahtar) { kucukHarita(resim, i, yildiz > 0); resim.dataset.cizim = anahtar; }
+    boyaliYazi(dugme.children[0], String(i + 1), { b: 3.5, renk: GORUNUM.murekkep, dil: dil });
+    dugme.children[2].innerHTML = yildiz ? yildizSimgeleri(yildiz, 3) : '';
+    dugme.style.setProperty('--renk', odul ? RENKLER[i + 1] : 'transparent');
     dugme.classList.toggle('bitti', yildiz > 0);
+    dugme.classList.toggle('odullu', odul);
     dugme.setAttribute('aria-current', i === kayit.son);
     const parcalar = [metin('bolumEtiket', { n: i + 1 })];
     if (yildiz) parcalar.push(metin('bolumYildiz', { n: yildiz }));
@@ -117,13 +140,26 @@ function seciciCiz() {
   });
 }
 
+// Raftaki boya tenekesi. Açıkta kapağından boya akar; kapalıda bant ve bölüm numarası.
+function teneke(no, acik) {
+  const akinti = ['M10 13c0 10-1 17 3 17s2-6 3-10 5 0 6 4 4 3 4-2V13z', 'M26 13v6c0 4 4 5 5 1s3-2 3 5 5 8 5 0V13z',
+    'M14 13v5c0 5 5 5 5 0s6-4 6 6 6 9 6 0 5-6 6-3 2 1 2-3v-5z'][no % 3];
+  return '<svg class="teneke" viewBox="0 0 56 62" aria-hidden="true">' +
+    '<path class="govde" d="M7 12v41c0 5 9 8 21 8s21-3 21-8V12"/>' +
+    '<path class="etiket" d="M7 27c6 4 13 5 21 5s15-1 21-5v18c-6 4-13 5-21 5s-15-1-21-5z"/>' +
+    '<ellipse class="agiz" cx="28" cy="12" rx="22" ry="7.500"/>' +
+    (acik ? '<ellipse class="boyaYuzu" cx="28" cy="11.500" rx="18" ry="5"/><path class="akinti" d="' + akinti + '"/>'
+      : '<ellipse class="kapak" cx="28" cy="11" rx="19" ry="5.500"/><g class="bant" transform="rotate(-7 28 37)"><path d="M11 29l34-1-2 4 2 4-2 5 2 4-35 1 2-5-2-4 2-4z"/>' +
+        '<text x="28" y="42" text-anchor="middle">' + no + '</text></g>') + '</svg>';
+}
+
 function dolapCiz() {
   const liste = $('renkListesi');
   if (!liste.children.length) {
     RENKLER.forEach(function (_, i) {
       const dugme = document.createElement('button');
       dugme.type = 'button';
-      dugme.addEventListener('click', function () { renkSec(i); });
+      dugme.addEventListener('click', function () { renkSec(i, dugme); });
       liste.appendChild(dugme);
     });
   }
@@ -132,8 +168,8 @@ function dolapCiz() {
     const var_ = acik.includes(i), secili = kayit.renk === i;
     const alt = !var_ ? metin('kilitli') + '. ' + metin('kilitNasil', { n: i, ek: BOLUM_EKLERI[i - 1] })
       : metin(secili ? 'secili' : 'sec');
-    dugme.innerHTML = '<span class="boya" style="--renk:' + RENKLER[i] + '">' + (var_ ? '' : KILIT) +
-      '</span><b>' + renkAdi(i) + '</b><small>' + alt + '</small>';
+    dugme.innerHTML = teneke(i, var_) + '<b>' + renkAdi(i) + '</b><span class="gizli">' + alt + '</span>';
+    dugme.style.setProperty('--renk', RENKLER[i]);
     dugme.classList.toggle('kilitli', !var_);
     dugme.setAttribute('aria-pressed', secili);
     dugme.setAttribute('aria-disabled', !var_);
@@ -144,8 +180,15 @@ function dolapCiz() {
 }
 
 // Kilitli renk seçilemez. Seçilen renk hemen kaydedilir.
-function renkSec(no) {
-  if (!acikRenkler(kayit.yildiz).includes(no)) { Ses.cal('engel'); return; }
+function renkSec(no, dugme) {
+  if (dugme) bakilanRenk(dugme);
+  if (!acikRenkler(kayit.yildiz).includes(no)) {
+    Ses.cal('engel');
+    onizlemeYuzu.engel = { t: performance.now(), yon: 'asagi' };
+    $('secilenAd').textContent = metin('kilitNasil', { n: no, ek: BOLUM_EKLERI[no - 1] });
+    return;
+  }
+  if (kayit.renk !== no) onizlemeYuzu.renkSevinci = performance.now();
   kayit.renk = no;
   kayitYaz();
   renkUygula();
@@ -155,6 +198,10 @@ function renkSec(no) {
 
 function renkUygula() {
   document.documentElement.style.setProperty('--boya', RENKLER[kayit.renk]);
+  // Ses kaydırıcılarının tutamağı oyuncunun küpü.
+  const t = document.createElement('canvas');
+  portreCiz(t, 36, yuzHesapla({ girdi: 0 }, 0, true));
+  document.documentElement.style.setProperty('--kup', 'url(' + t.toDataURL() + ')');
 }
 
 function sesGoster() {
@@ -165,6 +212,7 @@ function sesGoster() {
     const yazi = metin('yuzde', { n: kayit[ad + 'Duzeyi'] });
     $(ad + 'Kaydirici').value = kayit[ad + 'Duzeyi'];
     $(ad + 'Kaydirici').setAttribute('aria-valuetext', yazi);
+    $(ad + 'Kaydirici').style.setProperty('--dolu', kayit[ad + 'Duzeyi'] / 100);
     $(ad + 'Yuzde').textContent = yazi;
   });
 }
@@ -197,6 +245,9 @@ function ekranYenile() {
   document.querySelectorAll('[data-metin]').forEach(function (oge) {
     oge.textContent = metin(oge.dataset.metin);
   });
+  document.querySelectorAll('[data-baslik]').forEach(function (oge) {
+    boyaliYazi(oge, metin(oge.dataset.baslik), { b: 6, renk: '#e9e7da', dil: dil, enCok: Math.min(window.innerWidth - 200, 300) });
+  });
   document.querySelectorAll('[data-etiket]').forEach(function (oge) {
     oge.setAttribute('aria-label', metin(oge.dataset.etiket));
   });
@@ -205,12 +256,13 @@ function ekranYenile() {
     dugme.lang = dugme.dataset.dil;
     dugme.setAttribute('aria-pressed', dugme.dataset.dil === dil);
   });
-  $('oynaDugmesi').textContent = metin(kayit.basladi ? 'devam' : 'oyna');
+  boyaliYazi($('oynaDugmesi'), metin(kayit.basladi ? 'devam' : 'oyna'),
+    { b: 7, renk: RENKLER[kayit.renk], dil: dil, enCok: 220 });
   $('dolapDugmesi').textContent =
     metin('dolapSayi', { n: acikRenkler(kayit.yildiz).length, toplam: RENKLER.length });
   $('baslikYazisi').textContent = metin('baslik');
   $('paylasDugmesi').textContent = metin('gonder');
-  seciciCiz();
+  if (ekran === 'bolumler') seciciCiz();
   dolapCiz();
   if (ekran === 'menu') vitrinAc();
   sesGoster();
@@ -277,13 +329,15 @@ function vitrinAc() {
       (yatay ? 0 : document.querySelector('#ekran-menu .yan').offsetHeight);
   const tb = Math.max(yatay ? 12 : 18, Math.min(genis ? 52 : 34,
     Math.floor(artan / (vitrin.bolum.boy + 0.4)) || 18));
-  const hazir = tahtaHazirla(vitrin.bolum, tb, pikselOrani());
-  const tahtaC = tuvalKur($('vitrinTuvali'), hazir.en, hazir.boy, 0);
+  if (!vitrin.gorunum) vitrin.gorunum = TahtaGorunumu($('vitrinKabi'), $('vitrinTuvali'));
+  const g = vitrin.gorunum;
+  g.kur(vitrin.bolum, tb, pikselOrani());
   const renk = RENKLER[kayit.renk];
   const basla = performance.now();
   if (!vitrin.baslikBasi) vitrin.baslikBasi = basla; // başlık yalnız ilk açılışta boyanır
 
-  const kareCizimi = function (adim, ara, goz) {
+  // Oyundaki katmanların aynısı: kayarken yalnız küp yer değiştirir.
+  const kareCizimi = function (adim, ara, simdi) {
     const b = vitrin.bolum;
     const boya = new Set([b.baslangic]);
     vitrin.hamleler.slice(0, adim).forEach(function (h) { h.yol.forEach(function (no) { boya.add(no); }); });
@@ -291,52 +345,69 @@ function vitrinAc() {
     let kare = { x: yer % b.en, y: Math.floor(yer / b.en) };
     let bakis_ = adim ? vitrin.hamleler[adim - 1].yon : 'asagi';
     const h = vitrin.hamleler[adim];
+    const olay = { girdi: simdi, bak: YONLER[bakis_] };
     if (h && ara > 0) {
       const i = ara * (h.yol.length - 1);
       for (let n = 0; n <= Math.round(i); n++) boya.add(h.yol[n]);
       const yon = YONLER[h.yon];
       kare = { x: kare.x + yon.x * i, y: kare.y + yon.y * i };
       bakis_ = h.yon;
+      olay.kayma = { yon: h.yon, uzunluk: h.yol.length - 1 };
     }
-    tahtaCiz(tahtaC, hazir, { boya: boya, renk: renk, kare: kare, bakis: bakis_, goz: goz });
+    if (!h) olay.bitis = 3;
+    g.boya(boya, renk);
+    g.kup(kare, { renk: renk, bakis: bakis_, yuz: yuzHesapla(olay, simdi, azHareket.matches) });
   };
 
   if (azHareket.matches) { // hareketsiz: yarısı boyanmış bir an
     baslikCiz(baslikC, harfler, hb, renk, 1);
-    kareCizimi(Math.ceil(vitrin.hamleler.length * 0.6), 0, true);
+    kareCizimi(Math.ceil(vitrin.hamleler.length * 0.6), 0, 0);
     return;
   }
-  let son = 0, baslikBitti = false, cizilen = '';
+  let son = 0, baslikBitti = false, oncekiAdim = '';
   const dongu = function (simdi) {
     if (ekran !== 'menu') return; // görünmeyince durur
     vitrin.kimlik = requestAnimationFrame(dongu);
-    if (simdi - son < 30) return;
-    son = simdi;
-    if (!baslikBitti) {
-      const oran = Math.max(0, Math.min(1, (simdi - vitrin.baslikBasi) / 1300));
-      baslikCiz(baslikC, harfler, hb, renk, oran);
-      baslikBitti = oran === 1;
-    }
     // Her hamle 900 ms (320 ms'si kayma); sonunda boyalı tahta biraz bekler.
     const tur = vitrin.hamleler.length * 900 + 2200;
     const t = Math.max(0, simdi - basla) % tur;
     const adim = Math.min(vitrin.hamleler.length, Math.floor(t / 900));
     const ara = adim < vitrin.hamleler.length ? Math.max(0, (t % 900) - 580) / 320 : 0;
-    const goz = t % 3600 > 130, anahtar = adim + ' ' + ara + ' ' + goz;
-    if (anahtar === cizilen) return; // bekleme anında aynı resim: çizme (pil)
-    cizilen = anahtar;
-    kareCizimi(adim, Math.sin(ara * Math.PI / 2), goz);
+    // Beklerken seyrek çizilir (pil).
+    if (ara === 0 && adim + ' ' === oncekiAdim && simdi - son < 90) return;
+    son = simdi;
+    oncekiAdim = adim + ' ';
+    if (!baslikBitti) {
+      const oran = Math.max(0, Math.min(1, (simdi - vitrin.baslikBasi) / 1300));
+      baslikCiz(baslikC, harfler, hb, renk, oran);
+      baslikBitti = oran === 1;
+    }
+    kareCizimi(adim, Math.sin(ara * Math.PI / 2), simdi);
   };
   vitrin.kimlik = requestAnimationFrame(dongu);
 }
 
-// Dolaptaki önizleme: oyundakiyle aynı tahta ve küp.
+// Dolaptaki önizleme: oyundakiyle aynı tahta ve küp. Dokunulan boyaya bakar, yenisine sevinir.
+const onizlemeYuzu = {};
+let onizleme = null;
 function onizlemeCiz() {
-  const b = bolumOku(['######', '#B...#', '######']);
-  const hazir = tahtaHazirla(b, 44, pikselOrani());
-  const c = tuvalKur($('onizlemeTuvali'), hazir.en, hazir.boy, 0);
-  tahtaCiz(c, hazir, { boya: new Set([7, 8, 9]), renk: RENKLER[kayit.renk], kare: { x: 3, y: 1 }, bakis: 'sag' });
+  if (!onizleme) {
+    onizleme = TahtaGorunumu($('onizlemeKabi'), $('onizlemeTuvali'));
+    onizleme.kur(bolumOku(['######', '#B...#', '######']), 44, pikselOrani());
+  }
+  onizleme.boya(new Set([7, 8, 9]), RENKLER[kayit.renk]);
+  const simdi = performance.now();
+  onizleme.kup({ x: 3, y: 1 }, { renk: RENKLER[kayit.renk], bakis: 'sag',
+    yuz: yuzHesapla({ girdi: onizlemeYuzu.girdi || simdi, bak: onizlemeYuzu.bak || { x: -1, y: 0 }, engel: onizlemeYuzu.engel,
+      renkSevinci: onizlemeYuzu.renkSevinci }, simdi, azHareket.matches) });
 }
+function bakilanRenk(dugme) {
+  const a = dugme.getBoundingClientRect(), b = $('onizleme').getBoundingClientRect();
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top - b.top, u = Math.hypot(dx, dy) || 1;
+  onizlemeYuzu.bak = { x: dx / u, y: dy / u };
+  onizlemeYuzu.girdi = performance.now();
+}
+setInterval(function () { if (ekran === 'dolap' && !document.hidden) onizlemeCiz(); }, 80);
 
 window.addEventListener('resize', function () { if (ekran === 'menu') vitrinAc(); });
 if (azHareket.addEventListener) azHareket.addEventListener('change', function () { if (ekran === 'menu') vitrinAc(); });
@@ -380,5 +451,5 @@ renkUygula();
 ekranAc('menu');
 
 // Bu iki döngü "ekran" değişkenine bakar; o yüzden her şey yüklendikten sonra başlar.
-requestAnimationFrame(bostaCanlandir);
-gozKirp();
+bostaCanlandir();
+yuzDongusu();

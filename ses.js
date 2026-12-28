@@ -10,7 +10,7 @@ function efektKazanci(duzey) { return Math.pow(duzey / 100, 2); }
 function muzikKazanci(duzey) { return MUZIK_DUZEYI * Math.pow(duzey / 60, 2); }
 
 // Bütün sesler sınırlayıcıdan geçer: üst üste binseler de patlama/cızırtı olmaz.
-function sesDuzeniKur(baglam, duzeyler) {
+function sesDuzeniKur(baglam, duzeyler, gurultu) {
   duzeyler = duzeyler || { muzik: 60, efekt: 100 };
   const sinirlayici = baglam.createDynamicsCompressor();
   sinirlayici.threshold.value = -12;
@@ -28,9 +28,15 @@ function sesDuzeniKur(baglam, duzeyler) {
   // Fırça sesi için bir saniyelik hışırtı.
   const hisirti = baglam.createBuffer(1, baglam.sampleRate, baglam.sampleRate);
   const veri = hisirti.getChannelData(0);
-  for (let i = 0; i < veri.length; i++) veri[i] = Math.random() * 2 - 1;
+  if (gurultu && gurultu.length >= veri.length) veri.set(gurultu.subarray(0, veri.length));
+  else gurultuDoldur(veri);
 
   return { baglam: baglam, efekt: efekt, muzik: muzik, kisma: kisma, hisirti: hisirti };
+}
+
+function gurultuDoldur(veri) {
+  for (let i = 0; i < veri.length; i++) veri[i] = Math.random() * 2 - 1;
+  return veri;
 }
 
 function kazancKur(baglam, deger, hedef) {
@@ -231,7 +237,9 @@ function muzikListesi() {
 const Ses = (function () {
   const parca = muzikListesi();
   let duzen = null;
-  let kurulus = 0;       // ses sisteminin açıldığı an
+  let kurulus = 0;       // ses sisteminin ilk dokunuşla açıldığı an (0: henüz dokunulmadı)
+  let gurultu = null;    // önceden üretilen hışırtı
+  let muzikBekliyor = null;
   let calan = null;      // müzik çalarken dolu
   let kaymayiKes = null;
   let fanfariKes = null;
@@ -239,14 +247,31 @@ const Ses = (function () {
   let duzeyler = { muzik: 60, efekt: 100 };
 
   // Tarayıcı sesi yalnız tuşa basınca ya da dokununca açmaya izin verir.
-  function hazirla() {
+  function kur(Baglam) {
+    if (!duzen) duzen = sesDuzeniKur(new Baglam(), duzeyler, gurultu);
+  }
+
+  // Dokunuş gerektirmeyen hazırlık, tarayıcı boştayken dilim dilim. Ses sistemi kapalı
+  // (suspended) olarak yalnız Chromium'da önceden kurulur: Firefox/Zen bunu uyarıyla karşılar.
+  function isit() {
+    const bosta = window.requestIdleCallback || function (is) { setTimeout(is, 50); };
+    bosta(function () {
+      if (!gurultu) gurultu = gurultuDoldur(new Float32Array(48000));
+      bosta(function () {
+        if (!navigator.userAgentData || !window.AudioContext || document.hidden) return;
+        try { kur(window.AudioContext); } catch (hata) { /* ilk dokunuşta yeniden denenir */ }
+      });
+    });
+  }
+
+  // gecikmesiz: müzik hemen başlasın (ses ayarı); ilk dokunuşta ise ilk kayma bitsin diye beklenir.
+  function hazirla(gecikmesiz) {
     const Baglam = window.AudioContext || window.webkitAudioContext;
     if (!Baglam || document.hidden) return;
     try {
-      if (!duzen) {
-        duzen = sesDuzeniKur(new Baglam(), duzeyler);
-        kurulus = performance.now();
-      }
+      const ilk = !kurulus;
+      kur(Baglam);
+      if (ilk) kurulus = performance.now();
       // iOS: arama/alarm sonrası durum 'interrupted' kalır; dokunuşta yeniden açılır.
       if (duzen.baglam.state !== 'running') {
         duzen.baglam.resume().catch(function () {});
@@ -255,11 +280,16 @@ const Ses = (function () {
         bos.connect(duzen.baglam.destination);
         bos.start(0);
       }
-      if (duzeyler.muzik > 0 && !calan) muzikBaslat();
+      if (gecikmesiz === true) muzikBaslat();
+      else if (ilk) muzikBekliyor = setTimeout(muzikBaslat, 600);
+      else if (!muzikBekliyor) muzikBaslat();
     } catch (hata) { /* ses açılamazsa oyun sessiz devam eder */ }
   }
 
   function muzikBaslat() {
+    clearTimeout(muzikBekliyor);
+    muzikBekliyor = null;
+    if (calan || !(duzeyler.muzik > 0) || document.hidden) return;
     const kazanc = kazancKur(duzen.baglam, 0, duzen.kisma);
     kazanc.gain.setTargetAtTime(1, duzen.baglam.currentTime, 0.2);
     calan = { kazanc: kazanc, basla: duzen.baglam.currentTime + 0.1, sira: 0 };
@@ -308,7 +338,7 @@ const Ses = (function () {
 
   // ad: EFEKTLER'deki isim, deger: o efektin isteği, gecikme: saniye
   function cal(ad, deger, gecikme) {
-    if (!duzeyler.efekt || !duzen) return;
+    if (!duzeyler.efekt || !kurulus) return;
     // Ses hâlâ kapalıysa biriktirme; yoksa açıldığı an hepsi birden patlar.
     if (duzen.baglam.state !== 'running' && performance.now() - kurulus > 300) return;
     const t = duzen.baglam.currentTime + (gecikme || 0);
@@ -329,23 +359,24 @@ const Ses = (function () {
       duzen.efekt.gain.setTargetAtTime(efektKazanci(efekt), simdi, 0.02);
     }
     if (!muzik) muzikDurdur();
-    else if (duzen) hazirla();
+    else if (kurulus) hazirla(true);
     if (!efekt) { kaymaKes(); fanfarKes(); }
   }
 
   // Sekme gizlenince ses saati durur; dönünce kaldığı yerden sürer.
   document.addEventListener('visibilitychange', function () {
-    if (!duzen) return;
+    if (!kurulus) return;
     if (document.hidden) duzen.baglam.suspend().catch(function () {});
     else duzen.baglam.resume().catch(function () {});
   });
 
   return {
+    isit: isit,
     hazirla: hazirla,
     cal: cal,
     kaymaKes: kaymaKes,
     fanfarKes: fanfarKes,
     ayarla: ayarla,
-    durum: function () { return duzen ? duzen.baglam.state : 'yok'; }
+    durum: function () { return kurulus ? duzen.baglam.state : 'yok'; }
   };
 })();

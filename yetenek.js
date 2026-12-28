@@ -47,6 +47,7 @@ function ipucuGoster(sonuc) {
   };
   bakis = sonuc.yon;
   Ses.cal('kure');
+  kupYuzu.girdi = performance.now();
   guncelle();
   if (mod === 'ogretici') Ogretici.ipucuGeldi();
 }
@@ -54,7 +55,7 @@ function ipucuGoster(sonuc) {
 function yetenekCiz() {
   const dugme = $('yetenekDugmesi');
   const hal = arama ? 'dusunuyor' : yetenekHali(bolum, durum);
-  dugme.hidden = hal === 'gizli';
+  if (dugme.hidden !== (hal === 'gizli')) dugme.hidden = hal === 'gizli';
   if (hal === 'gizli') return;
   const kalan = kullanimSayisi(durum);
   const anahtar = hal === 'yok' ? (durum.kureler.length ? 'yetenekObur' : 'yetenekYok')
@@ -62,14 +63,19 @@ function yetenekCiz() {
       : { hazir: 'yetenekHazir', dusunuyor: 'yetenekDusunuyor', kullanildi: 'yetenekBitti' }[hal];
   const yazi = metin(anahtar);
   if ($('yetenekHali').textContent !== yazi) $('yetenekHali').textContent = yazi;
-  $('yetenekSayi').textContent = kalan;
-  dugme.dataset.hal = hal;
-  dugme.disabled = hal !== 'hazir' || ipucu !== null;
+  yaz($('yetenekSayi'), String(kalan));
+  nitelik(dugme, 'data-hal', hal);
+  const kapali = hal !== 'hazir' || ipucu !== null;
+  if (dugme.disabled !== kapali) dugme.disabled = kapali;
 }
 
 // Mesaj satırı: ipucu, yoksa sayaç ya da küre tanıtımı, yoksa kısa yardım.
 function mesajCiz() {
   let yazi = '', onemli = true;
+  if (mod === 'bolum' && odulSorusu) { // oyuncu ödül rozetine dokundu
+    satirYaz(odulCumlesi(), true);
+    return;
+  }
   // İki tanıtım aynı bölüme düşerse sırayla: önce sayaç, sonra küre.
   const sayacSirasi = mod === 'bolum' && sayacMesaji && durum.hamle < 3 && !durum.kureler.length;
   if (ipucu) {
@@ -85,9 +91,13 @@ function mesajCiz() {
     onemli = false;
     if (mod === 'bolum' && durum.hamle === 0) yazi = metin('ipucu');
   }
+  satirYaz(yazi, onemli);
+}
+
+function satirYaz(yazi, onemli) {
   const satir = $('mesaj');
   satir.classList.toggle('onemli', onemli);
-  if (satir.textContent !== yazi) satir.textContent = yazi;
+  yaz(satir, yazi);
 }
 
 $('yetenekDugmesi').addEventListener('click', function () { yetenekBas(); $('sahne').focus(); });

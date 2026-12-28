@@ -241,3 +241,53 @@ function kaydirmaYonu(dx, dy, esik) {
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'sag' : 'sol';
   return dy > 0 ? 'asagi' : 'yukari';
 }
+
+// ---- Parmak kalkmadan sürükleme. Saf hesap: ekran yok. ----
+// Çapa parmağın en çok bir eşik gerisinden gelir; baskın eksende eşik aşılınca hamle.
+
+const SURUKLEME = { ilkOran: 1.2, donusOrani: 1.6, ayniOran: 1.3, mesgulPay: 0.6 };
+
+function surukleBaslat(x, y) {
+  return { x0: x, y0: y, x: x, y: y, ax: x, ay: y, son: null, mesgulGecti: false };
+}
+
+// Çapayı parmağa, aradaki yol en çok "uzak" olacak kadar yaklaştırır.
+function capaCek(s, x, y, uzak) {
+  const dx = x - s.ax, dy = y - s.ay, boy = Math.hypot(dx, dy);
+  if (boy <= uzak) return;
+  s.ax = x - dx * uzak / boy;
+  s.ay = y - dy * uzak / boy;
+}
+
+// Parmak (x, y)'ye geldi. bos: küp hamle alabilir mi. İlk hamlede eşik daha kısadır.
+// Dönen: yön ya da null. Meşgulken gelen hareket sıraya girmez.
+function surukle(s, x, y, bos, esik, ilkEsik) {
+  s.x = x;
+  s.y = y;
+  if (!bos) {
+    // Pay bir eşikten kısa: küp boşalınca titreme değil, gerçek hareket gerekir.
+    if (Math.hypot(x - s.ax, y - s.ay) >= (s.son ? esik : ilkEsik)) s.mesgulGecti = true;
+    capaCek(s, x, y, esik * SURUKLEME.mesgulPay);
+    return null;
+  }
+  const dx = x - s.ax, dy = y - s.ay;
+  const yatay = Math.abs(dx) >= Math.abs(dy);
+  const buyuk = Math.max(Math.abs(dx), Math.abs(dy)), kucuk = Math.min(Math.abs(dx), Math.abs(dy));
+  if (buyuk < (s.son ? esik : ilkEsik)) return null;
+  const yon = yatay ? (dx > 0 ? 'sag' : 'sol') : (dy > 0 ? 'asagi' : 'yukari');
+  // Eksen değiştirmek daha belirgin bir hareket ister: çapraz titreme yön değiştirmesin.
+  const oran = !s.son ? SURUKLEME.ilkOran
+    : (s.son === 'sag' || s.son === 'sol') === yatay ? SURUKLEME.ayniOran : SURUKLEME.donusOrani;
+  if (buyuk < kucuk * oran) { capaCek(s, x, y, esik * 1.5); return null; }
+  s.ax = x;
+  s.ay = y;
+  // Küp hep duvara kadar gider: aynı yöne sürmek yalnız duvara vurmak olurdu, susulur.
+  if (yon === s.son) return null;
+  s.son = yon;
+  return yon;
+}
+
+// Parmak kalktı: hiç hamle çıkmamış kısa savurma eskisi gibi sayılır.
+function surukleBitir(s, x, y, ilkEsik) {
+  return s.son || s.mesgulGecti ? null : kaydirmaYonu(x - s.x0, y - s.y0, ilkEsik);
+}

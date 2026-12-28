@@ -9,8 +9,9 @@ const DERINLIK = 0.22; // duvarın ön yüzünün yüksekliği (kare boyunun ora
 
 // Çok yoğun ekranda (3x, 4x) çizim pahalı, fark gözle seçilmez; pil için sınırlanır.
 const ORAN_SINIRI = 2.5;
+let oranTavani = ORAN_SINIRI; // cihaz yetişemezse oyun.js düşürür
 function pikselOrani() {
-  return Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, ORAN_SINIRI);
+  return Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, oranTavani);
 }
 
 // Rengi koyulaştırır (oran < 0) ya da açar (oran > 0).
@@ -56,7 +57,7 @@ const KOMSULAR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 // Islak boya: önce biraz koyu renkle bütün şekil, sonra içine asıl renk (kenar izi kalır).
 // kareler: [{x, y, no}], dolu(x,y): boyalı mı, tasar(x,y): boya o yana taşabilir mi.
 function boyaCiz(c, kareler, dolu, tasar, b, renk) {
-  const kenar = Math.max(1.5, b * 0.06);
+  const kenar = Math.max(Math.min(1.5, b * 0.18), b * 0.06); // küçük harflerde kenar da küçülür
   [0, 1].forEach(function (kat) {
     c.fillStyle = kat ? renk : tonla(renk, -0.3);
     c.beginPath();
@@ -227,7 +228,7 @@ function tahtaHazirla(bolum, b, oran) {
   return { bolum: bolum, b: b, en: en, boy: boy, alt: alt.tuval, ust: ust.tuval, zeminMi: zeminMi };
 }
 
-// sahne: { boya, renk, kare: {x, y}, bakis, goz, ezilme, kureler, zaman, yol, patlama }
+// sahne: { boya, renk, kare: {x, y}, bakis, goz, ezilme, kureler, zaman, yol, patlama, yuz } (tek parça çizim)
 function tahtaCiz(c, hazir, sahne) {
   const b = hazir.b, bolum = hazir.bolum;
   c.clearRect(0, 0, hazir.en, hazir.boy);
@@ -314,20 +315,37 @@ function yolCiz(c, hazir, yol, zaman) {
   ciz('#fffbe9', b * 0.09);
 }
 
-// Oyuncu: boyaya bulanmış tombul küp; üst yüzü, ön yüzü, gölgesi ve iki gözü var.
+// Çarptığı kenar sabit kalacak şekilde hareket yönünde basılır, yana yayılır.
+// x, y: küpün sol üstü.
+function ezilmeHesabi(b, x, y, bakis, oran) {
+  const yon = YONLER[bakis], k = Math.sin(oran * Math.PI) * 0.14;
+  return {
+    ax: x + b * 0.76 * (0.5 + yon.x * 0.5), ay: y + b * 0.87 * (0.5 + yon.y * 0.5),
+    kx: yon.x ? 1 - k : 1 + k * 0.7, ky: yon.y ? 1 - k : 1 + k * 0.7
+  };
+}
+
+// Oyuncu: boyaya bulanmış tombul küp; üst yüzü, ön yüzü, gölgesi ve yüzü var.
+// sahne.yuz: yuz.js'in verdiği hal. Yoksa (kutlama, simge) bakis ve goz yeter.
 function kupCiz(c, b, sahne) {
-  const renk = sahne.renk, yon = YONLER[sahne.bakis];
+  const renk = sahne.renk;
+  const yuz = sahne.yuz || { goz: sahne.goz === false ? 'kirp' : 'acik', kas: '', agiz: '',
+    bak: YONLER[sahne.bakis], sx: 1, sy: 1, dx: 0, dy: 0, don: 0, z: -1 };
   const x = sahne.kare.x * b + b * 0.12, y = sahne.kare.y * b + b * 0.05;
   const en = b * 0.76, ust = b * 0.68, on = b * 0.19, r = b * 0.17;
   c.save();
   if (sahne.ezilme) {
-    // Çarptığı kenar sabit kalacak şekilde hareket yönünde basılır, yana yayılır.
-    const k = Math.sin(sahne.ezilme * Math.PI) * 0.14;
-    const ax = x + en * (0.5 + yon.x * 0.5), ay = y + (ust + on) * (0.5 + yon.y * 0.5);
-    c.translate(ax, ay);
-    c.scale(yon.x ? 1 - k : 1 + k * 0.7, yon.y ? 1 - k : 1 + k * 0.7);
-    c.translate(-ax, -ay);
+    const e = ezilmeHesabi(b, x, y, sahne.bakis, sahne.ezilme);
+    c.translate(e.ax, e.ay);
+    c.scale(e.kx, e.ky);
+    c.translate(-e.ax, -e.ay);
   }
+  // Esneme, titreme ve sallanma tabana göre: küp yerden kopmuş gibi durmasın.
+  const ox = x + en / 2, oy = y + ust + on;
+  c.translate(ox + yuz.dx * b, oy + yuz.dy * b);
+  c.rotate(yuz.don);
+  c.scale(yuz.sx, yuz.sy);
+  c.translate(-ox, -oy);
   const kutu = function (kx, ky, ke, kb, dolgu) {
     c.fillStyle = dolgu;
     c.beginPath();
@@ -346,64 +364,370 @@ function kupCiz(c, b, sahne) {
   c.lineTo(x + en - r, y + b * 0.075);
   c.stroke();
   daire(c, x + en * 0.2, y + ust + on * 0.35, b * 0.04, tonla(renk, -0.1)); // boya damlası
-
-  [0.31, 0.69].forEach(function (g) {
-    const gx = x + en * g, gy = y + ust * 0.52;
-    if (sahne.goz === false) { // göz kırpma
-      c.strokeStyle = GORUNUM.murekkep;
-      c.lineWidth = Math.max(1.5, b * 0.05);
-      c.beginPath();
-      c.moveTo(gx - b * 0.09, gy);
-      c.lineTo(gx + b * 0.09, gy);
-      c.stroke();
-      return;
-    }
-    daire(c, gx, gy, b * 0.122, GORUNUM.murekkep);
-    daire(c, gx, gy, b * 0.102, '#fffdf7');
-    daire(c, gx + yon.x * b * 0.042, gy + yon.y * b * 0.042, b * 0.056, GORUNUM.murekkep);
-  });
+  yuzCiz(c, b, x, y, en, ust, renk, yuz);
   c.restore();
+  if (yuz.z >= 0) uykuCiz(c, x + en * 0.82, y, b, yuz.z);
+}
+
+function yuzCiz(c, b, x, y, en, ust, renk, yuz) {
+  const cizgi = function (noktalar, kalin, egri) {
+    c.strokeStyle = GORUNUM.murekkep;
+    c.lineWidth = Math.max(1.2, b * kalin);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(noktalar[0], noktalar[1]);
+    if (egri) c.quadraticCurveTo(noktalar[2], noktalar[3], noktalar[4], noktalar[5]);
+    else for (let i = 2; i < noktalar.length; i += 2) c.lineTo(noktalar[i], noktalar[i + 1]);
+    c.stroke();
+  };
+  const goz = yuz.goz, bak = yuz.bak;
+  [0.31, 0.69].forEach(function (g, i) {
+    const gx = x + en * g, gy = y + ust * (yuz.agiz ? 0.46 : 0.52), ic = i ? -1 : 1; // ic: burna doğru
+    const u = b * 0.1;
+    if (goz === 'kirp') cizgi([gx - u, gy, gx + u, gy], 0.05);
+    else if (goz === 'kapali') cizgi([gx - u, gy - b * 0.01, gx, gy + b * 0.075, gx + u, gy - b * 0.01], 0.05, true);
+    else if (goz === 'mutlu') cizgi([gx - u, gy + b * 0.04, gx, gy - b * 0.13, gx + u, gy + b * 0.04], 0.06, true);
+    else if (goz === 'sikili') cizgi([gx - ic * u, gy - b * 0.075, gx + ic * u * 0.7, gy, gx - ic * u, gy + b * 0.075], 0.055);
+    else if (goz === 'sersem') {
+      daire(c, gx, gy, b * 0.115, '#fffdf7');
+      c.strokeStyle = GORUNUM.murekkep;
+      c.lineWidth = Math.max(1, b * 0.032);
+      c.beginPath();
+      for (let a = 0; a < 11; a++) {
+        const u_ = b * 0.009 * a, aci = a * 1.25 * ic;
+        c[a ? 'lineTo' : 'moveTo'](gx + Math.cos(aci) * u_, gy + Math.sin(aci) * u_);
+      }
+      c.stroke();
+    } else {
+      const buyuk = goz === 'buyuk' || goz === 'parlak' ? 1.16 : 1;
+      const basik = goz === 'dar' ? 0.45 : 1;
+      c.save();
+      c.translate(gx, gy);
+      c.scale(1, basik);
+      daire(c, 0, 0, b * 0.122 * buyuk, GORUNUM.murekkep);
+      daire(c, 0, 0, b * 0.102 * buyuk, '#fffdf7');
+      const px = bak.x * b * 0.042, py = bak.y * b * 0.042;
+      daire(c, px, py, b * (goz === 'parlak' ? 0.078 : goz === 'buyuk' ? 0.046 : 0.056), GORUNUM.murekkep);
+      if (goz === 'parlak') {
+        daire(c, px - b * 0.028, py - b * 0.03, b * 0.03, '#fffdf7');
+        daire(c, px + b * 0.032, py + b * 0.028, b * 0.015, '#fffdf7');
+      }
+      if (goz === 'yari') { // düşen göz kapağı
+        c.fillStyle = tonla(renk, 0.1);
+        c.fillRect(-b * 0.14, -b * 0.15, b * 0.28, b * 0.14);
+        cizgi([-b * 0.12, -b * 0.012, b * 0.12, -b * 0.012], 0.04);
+      }
+      c.restore();
+    }
+    if (!yuz.kas) return;
+    const ky = gy - b * 0.17;
+    const icY = yuz.kas === 'kizgin' ? b * 0.065 : -b * 0.05;
+    cizgi([gx - ic * u, ky - (yuz.kas === 'kizgin' ? b * 0.02 : -b * 0.02), gx + ic * u, ky + icY], 0.05);
+  });
+  const mx = x + en / 2, my = y + ust * 0.83, a = yuz.agiz;
+  if (a === 'gulus') cizgi([mx - b * 0.09, my - b * 0.02, mx, my + b * 0.08, mx + b * 0.09, my - b * 0.02], 0.045, true);
+  else if (a === 'buyukGulus') {
+    c.fillStyle = GORUNUM.murekkep;
+    c.beginPath();
+    c.moveTo(mx - b * 0.12, my - b * 0.035);
+    c.quadraticCurveTo(mx, my + b * 0.19, mx + b * 0.12, my - b * 0.035);
+    c.fill();
+  } else if (a === 'duz') cizgi([mx - b * 0.06, my + b * 0.01, mx + b * 0.06, my], 0.04);
+  else if (a === 'o') daire(c, mx, my + b * 0.015, b * 0.04, GORUNUM.murekkep);
+  else if (a === 'buruk') cizgi([mx - b * 0.08, my + b * 0.035, mx - b * 0.01, my - b * 0.04, mx + b * 0.08, my + b * 0.015], 0.04, true);
+}
+
+// Uyurken yükselen iki küçük "z": yazı tipiyle değil, elle çizilmiş.
+function uykuCiz(c, x, y, b, evre) {
+  [0, 0.5].forEach(function (kay) {
+    const t = (evre + kay) % 1, u = b * (0.07 + t * 0.09);
+    const zx = x + t * b * 0.3, zy = y - t * b * 0.62;
+    c.globalAlpha = Math.min(1, 2.4 * (1 - t));
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    [[GORUNUM.murekkep, 0.1], ['#fffbe9', 0.05]].forEach(function (k) {
+      c.strokeStyle = k[0];
+      c.lineWidth = Math.max(1, b * k[1]);
+      c.beginPath();
+      c.moveTo(zx - u, zy - u);
+      c.lineTo(zx + u, zy - u * 0.85);
+      c.lineTo(zx - u * 0.9, zy + u);
+      c.lineTo(zx + u * 1.05, zy + u * 0.9);
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+  });
+}
+
+// ---- Katmanlar: tahta ve boya altta, küre/ok ortada, küp kendi küçük tuvalinde. ----
+// Kayarken yalnız küpün tuvali yer değiştirir; boya yalnız yeni karenin çevresinde yeniden çizilir.
+
+// c üstünde, yalnız verilen kare aralığını yeniden boyar (tam çizimle aynı piksel).
+function boyaBolgesi(c, hazir, oran, boya, renk, x0, y0, x1, y1) {
+  const b = hazir.b, en = hazir.bolum.en;
+  const w = hazir.alt.width, h = hazir.alt.height;
+  // Kenardaki karelerde tuvalin kenarına kadar gidilir.
+  const px = Math.max(0, Math.floor((x0 <= 0 ? 0 : x0 * b) * oran));
+  const py = Math.max(0, Math.floor((y0 <= 0 ? 0 : y0 * b) * oran));
+  const pw = Math.min(w, x1 >= en - 1 ? w : Math.ceil((x1 + 1) * b * oran)) - px;
+  const ph = Math.min(h, y1 >= hazir.bolum.boy - 1 ? h : Math.ceil((y1 + 1) * b * oran)) - py;
+  if (pw <= 0 || ph <= 0) return;
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.beginPath();
+  c.rect(px, py, pw, ph);
+  c.clip();
+  c.clearRect(px, py, pw, ph);
+  c.drawImage(hazir.alt, px, py, pw, ph, px, py, pw, ph);
+  c.setTransform(oran, 0, 0, oran, 0, 0);
+  const kareler = [];
+  boya.forEach(function (no) {
+    const x = no % en, y = Math.floor(no / en);
+    if (x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1) kareler.push({ x: x, y: y, no: no });
+  });
+  const dolu = function (x, y) { return hazir.zeminMi(x, y) && boya.has(y * en + x); };
+  boyaCiz(c, kareler, dolu, hazir.zeminMi, b, renk);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(hazir.ust, px, py, pw, ph, px, py, pw, ph);
+  c.restore();
+}
+
+// kap: konumu "relative/absolute" olan kutu; taban: içindeki tahta tuvali.
+function TahtaGorunumu(kap, taban) {
+  const katman = function (sinif) {
+    const t = document.createElement('canvas');
+    t.className = sinif;
+    t.setAttribute('aria-hidden', 'true');
+    kap.appendChild(t);
+    return t;
+  };
+  const efekt = katman('efektKatmani'), kup = katman('kupKatmani');
+  const bc = taban.getContext('2d'), ec = efekt.getContext('2d'), kc = kup.getContext('2d');
+  let hazir = null, oran = 1, renk = '', cizili = new Set(), kirli = [], kupAnahtari = '', konum = '';
+
+  const boyutVer = function (t, en, boy) {
+    t.style.width = en + 'px';
+    t.style.height = boy + 'px';
+    t.width = Math.ceil(en * oran);
+    t.height = Math.ceil(boy * oran);
+  };
+
+  return {
+    hazir: function () { return hazir; },
+    kur: function (bolum, b, yeniOran) {
+      oran = yeniOran;
+      hazir = tahtaHazirla(bolum, b, oran);
+      kap.style.width = hazir.en + 'px';
+      kap.style.height = hazir.boy + 'px';
+      boyutVer(taban, hazir.en, hazir.boy);
+      boyutVer(efekt, hazir.en, hazir.boy);
+      boyutVer(kup, 3 * b, 3 * b);
+      kup.style.left = kup.style.top = -b + 'px';
+      kup.style.transformOrigin = '0 0';
+      renk = ''; kupAnahtari = ''; konum = ''; kirli = [];
+      cizili = new Set();
+    },
+    // Yeni kare eklendiyse yalnız çevresi; renk değişti ya da kare eksildiyse hepsi.
+    boya: function (boya, yeniRenk) {
+      const yeni = [];
+      boya.forEach(function (no) { if (!cizili.has(no)) yeni.push(no); });
+      const hepsi = yeniRenk !== renk || cizili.size + yeni.length !== boya.size;
+      if (!hepsi && !yeni.length) return;
+      const en = hazir.bolum.en;
+      let x0 = 0, y0 = 0, x1 = en - 1, y1 = hazir.bolum.boy - 1;
+      if (!hepsi) {
+        const xs = yeni.map(function (no) { return no % en; }), ys = yeni.map(function (no) { return Math.floor(no / en); });
+        x0 = Math.min.apply(null, xs) - 1; x1 = Math.max.apply(null, xs) + 1;
+        y0 = Math.min.apply(null, ys) - 1; y1 = Math.max.apply(null, ys) + 1;
+      }
+      renk = yeniRenk;
+      cizili = new Set(boya);
+      boyaBolgesi(bc, hazir, oran, cizili, renk, x0, y0, x1, y1);
+    },
+    // Küreler, ipucu yolu ve halka. Yalnız bir önceki çizimin yerleri silinir.
+    efekt: function (s) {
+      const b = hazir.b, en = hazir.bolum.en;
+      ec.setTransform(1, 0, 0, 1, 0, 0);
+      kirli.forEach(function (k) { ec.clearRect(k[0], k[1], k[2], k[3]); });
+      kirli = [];
+      const isaretle = function (no, pay) {
+        kirli.push([Math.floor((no % en - pay) * b * oran), Math.floor((Math.floor(no / en) - pay) * b * oran),
+          Math.ceil((1 + 2 * pay) * b * oran), Math.ceil((1 + 2 * pay) * b * oran)]);
+      };
+      ec.setTransform(oran, 0, 0, oran, 0, 0);
+      s.kureler.forEach(function (no) {
+        kureCiz(ec, b, (no % en + 0.5) * b, (Math.floor(no / en) + 0.5) * b, s.zaman);
+        isaretle(no, 0.15);
+      });
+      if (s.yol) {
+        yolCiz(ec, hazir, s.yol, s.zaman);
+        kirli.push([0, 0, efekt.width, efekt.height]);
+      }
+      if (s.patlama) {
+        const p = s.patlama;
+        ec.strokeStyle = GORUNUM.pirinc;
+        ec.globalAlpha = 1 - p.oran;
+        ec.lineWidth = b * 0.12 * (1 - p.oran) + 1;
+        ec.beginPath();
+        ec.arc((p.no % en + 0.5) * b, (Math.floor(p.no / en) + 0.5) * b, b * (0.3 + p.oran * 0.9), 0, Math.PI * 2);
+        ec.stroke();
+        ec.globalAlpha = 1;
+        isaretle(p.no, 1);
+      }
+    },
+    // Yer değişimi, titreme ve yaylanma yalnız CSS ile; küp ancak görünüşü değişince yeniden çizilir.
+    kup: function (kare, sahne) {
+      const b = hazir.b;
+      const yuz = sahne.yuz, dx = yuz.dx * b, dy = yuz.dy * b;
+      let yer = 'translate3d(' + (kare.x * b).toFixed(2) + 'px,' + (kare.y * b).toFixed(2) + 'px,0)';
+      if (sahne.ezilme) { // kupCiz'deki yaylanmanın aynısı
+        const e = ezilmeHesabi(b, b * 1.12, b * 1.05, sahne.bakis, sahne.ezilme);
+        yer += ' translate(' + e.ax + 'px,' + e.ay + 'px) scale(' + e.kx + ',' + e.ky + ') translate(' + -e.ax + 'px,' + -e.ay + 'px)';
+      }
+      if (dx || dy) yer += ' translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)';
+      if (yer !== konum) kup.style.transform = konum = yer;
+      yuz.dx = yuz.dy = sahne.ezilme = 0;
+      const anahtar = sahne.renk + sahne.bakis +
+        JSON.stringify(sahne.yuz, function (_, v) { return typeof v === 'number' ? Math.round(v * 60) : v; });
+      if (anahtar === kupAnahtari) return;
+      kupAnahtari = anahtar;
+      kc.setTransform(1, 0, 0, 1, 0, 0);
+      kc.clearRect(0, 0, kup.width, kup.height);
+      kc.setTransform(oran, 0, 0, oran, 0, 0);
+      sahne.kare = { x: 1, y: 1 };
+      kupCiz(kc, b, sahne);
+    }
+  };
 }
 
 // ---- Başlık: harfler küçük karelerden, oyundaki boyayla. ----
 
 // Komşu kareler kenardan değsin (çaprazdan değil) ki harf tek parça boya gibi dursun.
+// Beş satır; noktalı ve işaretli Türkçe harflerde üste (-2) ya da alta (5) ek kare konur.
 const HARFLER = {
   A: ['####', '#..#', '####', '#..#', '#..#'],
   B: ['###.', '#.#.', '####', '#..#', '####'],
+  C: ['####', '#...', '#...', '#...', '####'],
+  D: ['###.', '#.##', '#..#', '#.##', '###.'],
+  E: ['###', '#..', '###', '#..', '###'],
+  F: ['###', '#..', '###', '#..', '#..'],
+  G: ['####', '#...', '#.##', '#..#', '####'],
+  H: ['#..#', '#..#', '####', '#..#', '#..#'],
   I: ['###', '.#.', '.#.', '.#.', '###'],
+  J: ['.###', '...#', '...#', '#..#', '####'],
   K: ['#..#', '#.##', '###.', '#.##', '#..#'],
+  L: ['#..', '#..', '#..', '#..', '###'],
+  M: ['##.##', '#####', '#.#.#', '#...#', '#...#'],
   N: ['#..#', '##.#', '####', '#.##', '#..#'],
   O: ['####', '#..#', '#..#', '#..#', '####'],
   P: ['####', '#..#', '####', '#...', '#...'],
+  Q: ['####.', '#..#.', '#..#.', '#.##.', '#####'],
+  R: ['####', '#..#', '####', '#.#.', '#.##'],
   S: ['####', '#...', '####', '...#', '####'],
   T: ['###', '.#.', '.#.', '.#.', '.#.'],
   U: ['#..#', '#..#', '#..#', '#..#', '####'],
+  V: ['#...#', '#...#', '##.##', '.###.', '..#..'],
+  W: ['#...#', '#...#', '#.#.#', '#####', '##.##'],
   X: ['#..#', '####', '.##.', '####', '#..#'],
-  Y: ['#.#', '#.#', '###', '.#.', '.#.']
+  Y: ['#.#', '#.#', '###', '.#.', '.#.'],
+  Z: ['####', '..##', '.##.', '##..', '####'],
+  '0': ['###', '#.#', '#.#', '#.#', '###'],
+  '1': ['##.', '.#.', '.#.', '.#.', '###'],
+  '2': ['###', '..#', '###', '#..', '###'],
+  '3': ['###', '..#', '###', '..#', '###'],
+  '4': ['#.#', '#.#', '###', '..#', '..#'],
+  '5': ['###', '#..', '###', '..#', '###'],
+  '6': ['###', '#..', '###', '#.#', '###'],
+  '7': ['####', '...#', '..##', '..#.', '..#.'],
+  '8': ['###', '#.#', '###', '#.#', '###'],
+  '9': ['###', '#.#', '###', '..#', '###'],
+  '!': ['#', '#', '#', '.', '#'],
+  '?': ['###', '..#', '.##', '...', '.#.'],
+  '.': ['.', '.', '.', '.', '#'],
+  '+': ['...', '.#.', '###', '.#.', '...'],
+  ' ': ['..', '..', '..', '..', '..']
 };
+// Harf = taban harf + işaret. İşaretin kareleri: [sütun, satır]; sütun, harfin ortasına göre.
+const ISARETLI = {
+  'Ç': ['C', [[0, 5], [0, 6]]], 'Ş': ['S', [[0, 5], [0, 6]]], 'Ğ': ['G', [[-1, -2], [0, -2], [1, -2]]],
+  'İ': ['I', [[0, -2]]], 'Ö': ['O', [[-1, -2], [1, -2]]], 'Ü': ['U', [[-1, -2], [1, -2]]]
+};
+
+// Bir satır yazının kareleri. null: kümede olmayan harf var.
+function yaziKareleri(yazi) {
+  const kareler = [];
+  let x = 0, ustte = 0, altta = 4;
+  for (const harf of yazi) {
+    const isaretli = ISARETLI[harf];
+    const sekil = HARFLER[isaretli ? isaretli[0] : harf];
+    if (!sekil) return null;
+    const gen = sekil[0].length;
+    for (let sx = 0; sx < gen; sx++) {
+      for (let sy = 0; sy < 5; sy++) {
+        if (sekil[sy][sx] === '#') kareler.push({ x: x + sx, y: sy, no: kareler.length });
+      }
+    }
+    (isaretli ? isaretli[1] : []).forEach(function (k) {
+      kareler.push({ x: x + Math.floor((gen - 1) / 2) + k[0], y: k[1], no: kareler.length });
+      ustte = Math.min(ustte, k[1]);
+      altta = Math.max(altta, k[1]);
+    });
+    x += gen + 1;
+  }
+  return { kareler: kareler, en: Math.max(0, x - 1), ust: ustte, boy: altta - ustte + 1 };
+}
+
+// Ekranda boyayla yazılmış yazı. Asıl metin ekran okuyucu için gizli durur.
+// ayar: { b (en büyük kare), renk, enCok (piksel) }
+function boyaliYazi(oge, yazi, ayar) {
+  const anahtar = [yazi, ayar.b, ayar.enCok, ayar.renk, ayar.dil, pikselOrani()].join('|');
+  if (oge.dataset.boyali === anahtar) return; // kayarken her karede sorulur: hiç hesap yapılmaz
+  const buyuk = yazi.toLocaleUpperCase(ayar.dil === 'tr' ? 'tr' : 'en');
+  const h = yaziKareleri(buyuk);
+  if (!h) { oge.textContent = yazi; delete oge.dataset.boyali; return; } // bilinmeyen harf: düz yazı
+  const b = Math.max(2, Math.min(ayar.b, Math.floor((ayar.enCok || 9999) / h.en * 4) / 4));
+  oge.dataset.boyali = anahtar;
+  const pay = Math.ceil(b * 0.4), oran = pikselOrani();
+  const en = h.en * b + 2 * pay, boy = h.boy * b + 2 * pay;
+  const w = Math.ceil(en * oran), y_ = Math.ceil(boy * oran);
+  // Ölçü aynıysa (sayaç her hamlede değişir) eski tuval kullanılır: yeni tuval ve yeni düzen gerekmez.
+  let tuval = oge.firstElementChild, gizli = oge.lastElementChild;
+  const eski = oge.childElementCount === 2 && tuval.tagName === 'CANVAS' && tuval.width === w &&
+    tuval.height === y_ && tuval.style.width === en + 'px';
+  if (!eski) {
+    tuval = document.createElement('canvas');
+    gizli = document.createElement('span');
+    tuval.width = w;
+    tuval.height = y_;
+    tuval.style.width = en + 'px';
+    tuval.style.height = boy + 'px';
+    tuval.setAttribute('aria-hidden', 'true');
+  }
+  const c = tuval.getContext('2d');
+  if (eski) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, y_);
+  }
+  c.setTransform(oran, 0, 0, oran, pay * oran, (pay - h.ust * b) * oran);
+  const kume = new Set(h.kareler.map(function (k) { return k.x + ',' + k.y; }));
+  boyaCiz(c, h.kareler, function (x, y) { return kume.has(x + ',' + y); }, function () { return true; }, b, ayar.renk);
+  if (eski) { if (gizli.textContent !== yazi) gizli.textContent = yazi; return; }
+  gizli.className = 'gizli';
+  gizli.textContent = yazi;
+  oge.textContent = '';
+  oge.appendChild(tuval);
+  oge.appendChild(gizli);
+}
 
 // Kelimeler alt alta. Kareler çizim sırasıyla döner: boyanma animasyonu bunu kullanır.
 function baslikKareleri(kelimeler) {
-  const kareler = [], satirlar = [];
-  let en = 0;
-  kelimeler.forEach(function (kelime, satir) {
-    let x = 0;
-    const basta = kareler.length;
-    for (const harf of kelime) {
-      const sekil = HARFLER[harf];
-      for (let sx = 0; sx < sekil[0].length; sx++) {
-        for (let sy = 0; sy < 5; sy++) {
-          if (sekil[sy][sx] === '#') kareler.push({ x: x + sx, y: satir * 6 + sy, no: kareler.length });
-        }
-      }
-      x += sekil[0].length + 1;
-    }
-    satirlar.push({ basta: basta, son: kareler.length, en: x - 1 });
-    en = Math.max(en, x - 1);
-  });
-  satirlar.forEach(function (s) { // kısa kelime ortalanır
-    for (let i = s.basta; i < s.son; i++) kareler[i].x += Math.floor((en - s.en) / 2);
+  const satirlar = kelimeler.map(yaziKareleri);
+  const en = Math.max.apply(null, satirlar.map(function (s) { return s.en; }));
+  const kareler = [];
+  satirlar.forEach(function (s, satir) {
+    const kay = Math.floor((en - s.en) / 2); // kısa kelime ortalanır
+    s.kareler.forEach(function (k) { kareler.push({ x: k.x + kay, y: satir * 6 + k.y, no: kareler.length }); });
   });
   return { kareler: kareler, en: en, boy: kelimeler.length * 6 - 1 };
 }

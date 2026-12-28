@@ -13,7 +13,7 @@ const TUSLAR = {
 
 const $ = function (id) { return document.getElementById(id); };
 const tuval = $('tuval');
-const cizici = tuval.getContext('2d');
+const gorunum = TahtaGorunumu($('tahta'), tuval);
 const azHareket = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let mod = 'bolum';     // 'bolum' ya da 'ogretici'
@@ -27,12 +27,12 @@ let dinlenmeBitis = 0; // bu ana kadar hamle alınmaz
 let kareBoyu = 40;     // bir ızgara karesinin ekrandaki boyu
 let bakis = 'asagi';   // karenin gözleri bu yöne bakar
 let sonuc3 = null;     // bitiş panelinde gösterilen sonuç
-let hazirTahta = null; // tahtanın önceden çizilmiş katmanları
 let patlama = null;    // küre alınınca kısa halka
+let kupYuzu = {};      // yüzün olayları (yuz.js okur)
+let yavasKayma = 0;    // üst üste takılan kayma sayısı
 let gorunenHak = 0;    // ekranda görünen hamle hakkı: artınca "+1" uçar
 let dolumBitis = null; // sayaç dolunca kısa süre tam görünür
 let sayacMesaji = false; // boya sayacı bu bölümde anlatılıyor mu
-let gozKapali = false;
 const kayit = kayitOku();
 
 // Bir haritayı tahtaya koyar (bölüm de alıştırma adımı da buradan geçer).
@@ -76,6 +76,7 @@ function bastanBasla() {
   bakis = 'asagi';
   patlama = null;
   gorunenHak = 0;
+  kupYuzu = { girdi: performance.now() };
   $('bitisPaneli').hidden = true;
   guncelle();
 }
@@ -90,6 +91,7 @@ function geriAlHamle() {
   animasyonuKes();
   if (!geriAl(durum)) { guncelle(); return; }
   patlama = null;
+  kupYuzu = { girdi: performance.now() };
   Ses.cal('geriAl');
   $('bitisPaneli').hidden = true;
   gorunenHak = boyaHakki(durum.boyali.size); // geri alışta "+1" uçmaz
@@ -126,68 +128,112 @@ function oyundanAyril() {
   if (mod === 'bolum' && kazandiMi(bolum, durum)) bitir(true);
 }
 
+// Küp şimdi hamle alabilir mi?
+function hamleAlir() {
+  return $('bitisPaneli').hidden && !Kutlama.suruyor() && !(mod === 'ogretici' && Ogretici.bitti()) &&
+    !hamleKilitli(animasyon !== null, performance.now(), dinlenmeBitis);
+}
+
+// Her girdi küpü uyandırır; uyuyorduysa irkilir.
+function dirilt() {
+  const simdi = performance.now();
+  if (simdi - kupYuzu.girdi >= YUZ_UYKU) kupYuzu.uyandi = simdi;
+  kupYuzu.girdi = simdi;
+  if (ekran === 'oyun' && bolum && !animasyon) kupCizdir();
+}
+
 // Kayarken basılan tuş saklanmaz, yok sayılır: oyuncu kare durunca yeniden karar verir.
 function oyna(yon) {
-  if (!$('bitisPaneli').hidden || Kutlama.suruyor()) return;
-  if (mod === 'ogretici' && Ogretici.bitti()) return;
-  if (hamleKilitli(animasyon !== null, performance.now(), dinlenmeBitis)) return;
+  dirilt();
+  if (!hamleAlir()) return;
 
   const eskiKonum = durum.konum;
   const eskiBoya = new Set(durum.boyali);
   const sonuc = hamleYap(bolum, durum, yon);
   if (!sonuc) {
+    kupYuzu.engel = { t: performance.now(), yon: yon };
+    bakis = yon;
     Ses.cal('engel');
+    kupCizdir();
     if (mod === 'ogretici') Ogretici.engel();
     return;
   }
   animasyonuKes(); // önceki yaylanma bitmediyse bırak
   bakis = yon;
+  kupYuzu.engel = kupYuzu.inis = null;
   // Yoldaki küreler: kare üstlerine gelene kadar tahtada görünür.
   const bekleyen = sonuc.aldigi.map(function (no) { return { no: no, i: sonuc.gecilen.indexOf(no) + 1 }; });
 
   if (azHareket.matches) {
     sonuc.gecilen.filter(function (no) { return !eskiBoya.has(no); })
       .forEach(function (_, i) { Ses.cal('plip', i, i * 0.04); });
-    if (bekleyen.length) Ses.cal('kure');
-    hamleBitti();
+    if (bekleyen.length) { Ses.cal('kure'); kupYuzu.kure = performance.now(); }
+    hamleBitti(sonuc.gecilen.length);
     return;
   }
 
+  // Sayaç bu kaymada dolacaksa "+1"in yolu şimdiden ölçülür: kayarken ölçüm yapılmaz.
+  if (boyaHakki(durum.boyali.size) > boyaHakki(eskiBoya.size)) hakYolu();
+  const basla = performance.now();
   animasyon = {
     bekleyen: bekleyen,
     yol: [eskiKonum].concat(sonuc.gecilen),
     eskiBoya: eskiBoya,
+    boya: new Set(eskiBoya), // o anda görünen boya; kare ilerledikçe büyür
+    boyanan: 0,
     sure: kaymaSuresi(sonuc.gecilen.length, KARE_SURESI, EN_KISA_KAYMA, EN_UZUN_KAYMA),
-    basla: performance.now(),
+    basla: basla,
     ilerleme: 0,
     sesSirasi: 1,  // sesi henüz denetlenmemiş ilk kare
     yeniKare: 0,   // bu kaymada boyanan yeni kare sayısı
+    once: 0, kareSayisi: 0, takilan: 0,
+    yaziBekliyor: true,
     kimlik: 0
   };
+  kupYuzu.kayma = { uzunluk: sonuc.gecilen.length, yon: yon };
   Ses.cal('kayma', animasyon.sure / 1000);
+  // Sayaç ve yazılar bir sonraki karede yenilenir: ilk karede iş üst üste binmesin.
   animasyon.kimlik = requestAnimationFrame(canlandir);
-  guncelle();
 }
 
 function canlandir(simdi) {
-  const oran = Math.max(0, Math.min(1, (simdi - animasyon.basla) / animasyon.sure));
+  const a = animasyon;
+  const oran = Math.max(0, Math.min(1, (simdi - a.basla) / a.sure));
   const yumusak = Math.sin(oran * Math.PI / 2); // sona doğru yavaşlayarak konar
-  animasyon.ilerleme = yumusak * (animasyon.yol.length - 1); // kaç kare yol alındı
+  a.ilerleme = yumusak * (a.yol.length - 1); // kaç kare yol alındı
+  if (a.once) { a.kareSayisi++; if (simdi - a.once > 25) a.takilan++; }
+  if (a.once && a.yaziBekliyor) { a.yaziBekliyor = false; guncelle(); }
+  a.once = simdi;
   boyaSesi();
-  while (animasyon.bekleyen.length && animasyon.ilerleme >= animasyon.bekleyen[0].i - 0.4) {
-    kureAlindi(animasyon.bekleyen.shift().no);
+  while (a.bekleyen.length && a.ilerleme >= a.bekleyen[0].i - 0.4) {
+    kureAlindi(a.bekleyen.shift().no);
   }
   if (oran < 1) {
-    guncelle();
-    animasyon.kimlik = requestAnimationFrame(canlandir);
+    let yeni = false;
+    while (a.boyanan < Math.round(a.ilerleme)) { a.boya.add(a.yol[++a.boyanan]); yeni = true; }
+    if (yeni) { gorunum.boya(a.boya, RENKLER[kayit.renk]); sayacCiz(a.boya.size); }
+    kupCizdir();
+    if (patlama) efektCizdir();
+    a.kimlik = requestAnimationFrame(canlandir);
     return;
   }
   animasyon = null;
-  hamleBitti();
+  hizDenetle(a);
+  hamleBitti(a.yol.length - 1);
+}
+
+// Cihaz yetişemiyorsa (iki kayma üst üste takıldıysa) tuval çözünürlüğü bir kademe düşer.
+function hizDenetle(a) {
+  yavasKayma = a.kareSayisi >= 5 && a.takilan > a.kareSayisi * 0.3 ? yavasKayma + 1 : 0;
+  if (yavasKayma < 2 || pikselOrani() <= 1.5) return;
+  yavasKayma = 0;
+  oranTavani = pikselOrani() - 0.5;
+  boyutla(true);
 }
 
 function kureAlindi(no) {
   patlama = { no: no, basla: performance.now(), oran: 0 };
+  kupYuzu.kure = performance.now();
   Ses.cal('kure');
 }
 
@@ -202,8 +248,10 @@ function boyaSesi() {
   }
 }
 
-function hamleBitti() {
+function hamleBitti(uzunluk) {
   dinlenmeBitis = performance.now() + DINLENME_SURESI;
+  kupYuzu.kayma = null;
+  kupYuzu.inis = { t: performance.now(), uzunluk: uzunluk };
   Ses.cal('inis');
   titret(12);
   if (!azHareket.matches) {
@@ -219,7 +267,7 @@ function yaylan(simdi) {
   ezilme.oran = Math.max(0, Math.min(1, (simdi - ezilme.basla) / EZILME_SURESI));
   if (ezilme.oran < 1) ezilme.kimlik = requestAnimationFrame(yaylan);
   else ezilme = null;
-  ciz(gorunenBoya());
+  kupCizdir();
 }
 
 function bitir(sessiz) {
@@ -228,6 +276,7 @@ function bitir(sessiz) {
   const onceki = kayit.yildiz[sira] || 0;
   kayit.yildiz[sira] = Math.max(yildiz, onceki);
   kayitYaz();
+  kupYuzu.bitis = yildiz;
   // Kayıt yukarıda yazıldı: kutlama yarıda kalsa da ödül kaybolmaz.
   sonuc3 = { yildiz: yildiz, yeniRenk: yildiz === 3 && onceki < 3, hamle: durum.hamle, sinir: sinir };
   if (yildiz === 3 && !sessiz && !azHareket.matches) {
@@ -278,7 +327,8 @@ function bitisYaz() {
   const sonBolum = sira === BOLUMLER.length - 1, uc = yildiz === 3;
   const hepsiAcik = acikRenkler(kayit.yildiz).length === RENKLER.length;
   $('bitisPaneli').dataset.yildiz = yildiz;
-  $('bitisBaslik').textContent = metin(uc ? 'tamamUc' : 'tamam');
+  boyaliYazi($('bitisBaslik'), metin(uc ? 'tamamUc' : 'tamam'),
+    { b: 7, renk: GORUNUM.murekkep, dil: dil, enCok: Math.min(window.innerWidth - 90, 320) });
   // Yıldızlar yalnız değişince kurulur; dil değişince tekrar düşmesin.
   if ($('bitisYildiz').dataset.n !== String(yildiz) || $('bitisPaneli').hidden) {
     $('bitisYildiz').innerHTML = yildizSimgeleri(yildiz, 3);
@@ -288,6 +338,7 @@ function bitisYaz() {
   $('kusursuz').textContent = metin('kusursuz');
   $('kusursuz').hidden = !(uc && sonuc3.hamle <= hedef);
   $('bitisYazi').textContent = metin('bitisYazi', { n: sonuc3.hamle });
+  $('bitisEk').hidden = uc && sonuc3.hamle <= hedef && sinir === sonuc3.hamle; // 'Kusursuz' yeter
   $('bitisEk').textContent = uc
     ? (sinir > sonuc3.hamle ? metin('artanHak', { n: sinir - sonuc3.hamle }) : metin('tamSinirda'))
     : metin('sinirAsildi', { n: sonuc3.hamle - sinir, h: sinir });
@@ -295,6 +346,7 @@ function bitisYaz() {
   $('ozelSatir').hidden = !ozel;
   $('ozelSatir').textContent = ozel ? metin(ozel) : '';
   $('sonrakiDugmesi').textContent = metin(sonBolum ? 'basaDon' : 'sonraki');
+  portreCiz($('bitisKupu'), 46, yuzHesapla({ bitis: yildiz }, 0, true));
 
   const kutu = $('odulKutusu');
   kutu.classList.toggle('kutlama', sonuc3.yeniRenk);
@@ -313,77 +365,88 @@ function bitisYaz() {
   $('kullanDugmesi').disabled = takili;
 }
 
-// O anda ekranda görünmesi gereken boyalı kareler.
-function gorunenBoya() {
-  if (!animasyon) return durum.boyali;
-  const boya = new Set(animasyon.eskiBoya);
-  const kadar = Math.round(animasyon.ilerleme);
-  for (let i = 0; i <= kadar; i++) boya.add(animasyon.yol[i]);
-  return boya;
+// Küpün tek başına resmi (bitiş kartı, ayar kaydırıcısı).
+function portreCiz(tuval_, b, yuz) {
+  const c = tuvalKur(tuval_, b * 1.2, b * 1.2, 0);
+  c.clearRect(0, 0, b * 1.2, b * 1.2);
+  kupCiz(c, b, { renk: RENKLER[kayit.renk], kare: { x: 0.1, y: 0.12 }, bakis: 'asagi', yuz: yuz });
 }
 
-// Yazıları, çubuğu ve tuvali yeniler.
+// O anda ekranda görünmesi gereken boyalı kareler.
+function gorunenBoya() {
+  return animasyon ? animasyon.boya : durum.boyali;
+}
+
+// DOM'a yalnız değişen yazılır: her yazma yeniden düzen ve boyama demektir.
+function yaz(oge, yazi) { if (oge.textContent !== yazi) oge.textContent = yazi; }
+function nitelik(oge, ad, deger) { if (oge.getAttribute(ad) !== String(deger)) oge.setAttribute(ad, deger); }
+
+// Yazıları, sayacı ve tahtayı yeniler (kayarken her karede değil).
 function guncelle() {
   const boya = gorunenBoya();
-  // %100 yalnız her yer boyanınca yazsın diye aşağı yuvarlanır.
-  const yuzde = Math.floor(100 * boya.size / bolum.zemin.length);
-  const yazi = metin('hamleSade', { n: durum.hamle });
-  if ($('hamleYazisi').textContent !== yazi) $('hamleYazisi').textContent = yazi;
-  $('oyunBaslik').textContent = mod === 'bolum' ? metin('bolumNo', { n: sira + 1 }) : metin('nasil');
-  $('yuzdeYazisi').textContent = metin('boyanan', { n: yuzde });
+  boyaliYazi($('oyunBaslik'), mod === 'bolum' ? metin('bolumNo', { n: sira + 1 }) : metin('alistirma'),
+    { b: 4, renk: '#e9e7da', dil: dil, enCok: basligaKalan });
   sayacCiz(boya.size);
-  $('geriAlDugmesi').disabled = durum.gecmis.length === 0;
+  const geriYok = durum.gecmis.length === 0;
+  if ($('geriAlDugmesi').disabled !== geriYok) $('geriAlDugmesi').disabled = geriYok;
   if (mod === 'bolum') odulCiz();
   yetenekCiz();
   mesajCiz();
   ciz(boya);
 }
 
-// "3 yıldız için kalan hamle" ve boya sayacı. Kayarken görünen boyaya göre dolar.
+const DAR_EKRAN = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+
+// "3 yıldız için kalan hamle" ve boya tüpü. Kayarken görünen boyaya göre dolar.
 function sayacCiz(boyali) {
   const bitti = kazandiMi(bolum, durum);
   const kacti = ucYildizKacti(durum.hamle, sonSinir(bolum, hedef), bitti);
   const kalan = Math.max(0, anlikSinir(hedef, boyali) - durum.hamle);
-  $('sayac').hidden = mod === 'ogretici' && hedef <= 3;
+  const gizli = mod === 'ogretici' && hedef <= 3;
+  if ($('sayac').hidden !== gizli) $('sayac').hidden = gizli;
   $('sayac').classList.toggle('kacti', kacti);
-  $('kalanSayi').textContent = kalan;
-  $('kalanEtiket').textContent = metin(kacti ? 'kalanKacti' : 'kalanEtiket');
-  const varHak = boyaHakki(bolum.zemin.length) > 0;
-  $('kalanNot').textContent = !kacti && !bitti && kalan === 0 && varHak ? metin('barDolunca') : '';
+  boyaliYazi($('kalanSayi'), String(kalan), { b: window.innerWidth < 370 || DAR_EKRAN.matches ? 5.5 : 8, renk: kacti ? '#47564f' : GORUNUM.murekkep, dil: dil });
+  yaz($('kalanEtiket'), metin(kacti ? 'kalanKacti' : 'kalanEtiket'));
 
+  const varHak = boyaHakki(bolum.zemin.length) > 0;
   const olcek = $('boyaSayaci');
-  olcek.hidden = !varHak;
+  if (olcek.hidden === varHak) olcek.hidden = !varHak;
   if (!varHak) return;
   const hak = boyaHakki(boyali);
   if (hak > gorunenHak) hakUcur();
   gorunenHak = hak;
   const dolu = dolumBitis ? SAYAC_KARE : sayacDolulugu(boyali);
-  Array.from($('sayacHucreleri').children).forEach(function (hucre, i) {
-    hucre.classList.toggle('dolu', i < dolu);
-  });
-  olcek.setAttribute('aria-valuenow', sayacDolulugu(boyali));
-  olcek.setAttribute('aria-label', metin('sayacEtiket'));
+  const boy = 'scaleX(' + dolu / SAYAC_KARE + ')';
+  if ($('tupBoya').style.transform !== boy) $('tupBoya').style.transform = boy;
+  nitelik(olcek, 'aria-valuenow', sayacDolulugu(boyali));
+  nitelik(olcek, 'aria-label', metin('sayacEtiket'));
 }
 
-// Sayaç doldu: "+1" sayaçtan kalan hamle sayısına uçar.
+let hakKonumu = null;
+function hakYolu() {
+  const bas = $('boyaSayaci').getBoundingClientRect(), son = $('kalanSayi').getBoundingClientRect();
+  hakKonumu = { x: bas.right - 24, y: bas.top, dx: son.left + son.width / 2 - (bas.right - 8), dy: son.top + son.height / 2 - bas.top - 8 };
+}
+
+// Tüp doldu: "+1" tüpün ağzından kalan hamle sayısına uçar.
 function hakUcur() {
   Ses.cal('hak');
   if (azHareket.matches) return;
   if (dolumBitis) clearTimeout(dolumBitis);
   dolumBitis = setTimeout(function () { dolumBitis = null; guncelle(); }, 380);
-  const bas = $('sayacHucreleri').getBoundingClientRect(), son = $('kalanSayi').getBoundingClientRect();
+  if (!hakKonumu) hakYolu();
+  const k = hakKonumu;
+  hakKonumu = null;
   const ucan = document.createElement('span');
   ucan.className = 'ucanHak';
   ucan.textContent = '+1';
-  ucan.style.left = (bas.left + bas.width / 2 - 16) + 'px';
-  ucan.style.top = (bas.top - 8) + 'px';
+  ucan.style.left = k.x + 'px';
+  ucan.style.top = (k.y - 8) + 'px';
   $('ekran-oyun').appendChild(ucan);
-  const dx = son.left + son.width / 2 - (bas.left + bas.width / 2);
-  const dy = son.top + son.height / 2 - bas.top;
   ucan.animate([
     { transform: 'translate(0,0) scale(0.6)' },
-    { transform: 'translate(' + dx * 0.4 + 'px,' + (dy * 0.4 - 26) + 'px) scale(1.5)', offset: 0.45 },
-    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.9)' }
+    { transform: 'translate(' + k.dx * 0.4 + 'px,' + (k.dy * 0.4 - 26) + 'px) scale(1.5)', offset: 0.45 },
+    { transform: 'translate(' + k.dx + 'px,' + k.dy + 'px) scale(0.9)' }
   ], { duration: 650, easing: 'ease-in-out' }).onfinish = function () {
     ucan.remove();
     $('kalanSayi').animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 260);
@@ -396,34 +459,51 @@ function sayacTemizle() {
   document.querySelectorAll('.ucanHak').forEach(function (o) { o.remove(); });
 }
 
-// Hamle sayacının altındaki satır: bu bölümde ne kazanılır?
+// Ödül yalnız yıldız ve renk damlası; cümlesi dokununca mesaj satırında görünür.
 function odulCiz() {
   const sinir = sonSinir(bolum, hedef);
   // Bitmemiş tahtaya en az bir hamle daha gerekir.
   const hal = odulDurumu(kayit.yildiz, sira, durum.hamle + (kazandiMi(bolum, durum) ? 0 : 1), sinir);
-  const renk = damla(RENKLER[sira + 1]) + ' ' + renkAdi(sira + 1);
-  const html = hal === 'kacti' ? metin('odulKacti', { h: sinir })
-    : SIMGE.yildiz + ' ' + metin(hal === 'sende' ? 'odulSende' : 'odulAcik', { h: sinir }) + ' ' + renk;
   const cip = $('odulCipi');
+  const html = SIMGE.yildiz + damla(RENKLER[sira + 1]);
   if (cip.dataset.html !== html) { cip.innerHTML = html; cip.dataset.html = html; }
-  cip.dataset.hal = hal;
+  nitelik(cip, 'data-hal', hal);
+  nitelik(cip, 'aria-label', odulCumlesi());
 }
 
-// Tuvali boş alana sığdırır. Keskin görünsün diye ekranın piksel oranıyla çizilir.
-function boyutla() {
+function odulCumlesi() {
+  const sinir = sonSinir(bolum, hedef), hal = $('odulCipi').dataset.hal;
+  return metin(hal === 'kacti' ? 'odulKacti' : hal === 'sende' ? 'odulSende' : 'odulAcik',
+    { h: sinir, renk: renkAdi(sira + 1) });
+}
+
+let odulSorusu = null; // ödül cümlesi gösterilirken dolu
+$('odulCipi').addEventListener('click', function () {
+  clearTimeout(odulSorusu);
+  odulSorusu = setTimeout(function () { odulSorusu = null; mesajCiz(); }, 4000);
+  mesajCiz();
+});
+
+// Başlığa kalan genişlik: üst satırdaki düğmelerin arası.
+let basligaKalan = 160;
+// Tahtayı boş alana sığdırır. Keskin görünsün diye ekranın piksel oranıyla çizilir.
+let tahtaOlcusu = '';
+function boyutla(zorla) {
   const sahne = $('sahne');
   if (!bolum || !sahne.clientWidth) return; // ekran gizliyken ölçülemez
+  const ust = document.querySelector('.oyunUst');
+  const kalan = ust.clientWidth - ust.firstElementChild.offsetWidth - ust.lastElementChild.offsetWidth - 14;
   kareBoyu = Math.max(12, Math.floor(Math.min(
     (sahne.clientWidth - 6) / bolum.en,
     (sahne.clientHeight - 6) / (bolum.boy + 0.4),
     dokunmatik ? 128 : 76))); // telefon ve tablette tahta alanı sonuna kadar kullanır
-  const oran = pikselOrani();
-  hazirTahta = tahtaHazirla(bolum, kareBoyu, oran); // değişmeyen çizim bir kez yapılır
-  tuval.style.width = hazirTahta.en + 'px';
-  tuval.style.height = hazirTahta.boy + 'px';
-  tuval.width = Math.ceil(hazirTahta.en * oran);
-  tuval.height = Math.ceil(hazirTahta.boy * oran);
-  cizici.setTransform(oran, 0, 0, oran, 0, 0);
+  if (Math.abs(kalan - basligaKalan) > 1) { basligaKalan = kalan; guncelle(); }
+  // Ölçü aynıysa yeniden kurulmaz: oyun sırasında yazı satırı oynayınca takılma olmasın.
+  const olcu = [kareBoyu, pikselOrani(), bolum.zemin.join()].join('|');
+  if (zorla || olcu !== tahtaOlcusu || gorunum.hazir().bolum !== bolum) {
+    tahtaOlcusu = olcu;
+    gorunum.kur(bolum, kareBoyu, pikselOrani());
+  }
   ciz(gorunenBoya());
 }
 
@@ -448,42 +528,62 @@ function gorunenKureler() {
   });
 }
 
+function tahtaHazirMi() { return gorunum.hazir() !== null && gorunum.hazir().bolum === bolum; }
+
 function ciz(boya) {
-  if (!hazirTahta || hazirTahta.bolum !== bolum) return;
+  if (!tahtaHazirMi()) return;
+  gorunum.boya(boya, RENKLER[kayit.renk]);
+  efektCizdir();
+  kupCizdir();
+}
+
+function efektCizdir() {
+  if (!tahtaHazirMi()) return;
   const simdi = performance.now();
-  const hareketli = !azHareket.matches;
   if (patlama) {
     patlama.oran = (simdi - patlama.basla) / 450;
     if (patlama.oran >= 1) patlama = null;
   }
-  tahtaCiz(cizici, hazirTahta, {
-    boya: boya, renk: RENKLER[kayit.renk], kare: kareYeri(), bakis: bakis, goz: !gozKapali,
-    ezilme: ezilme ? ezilme.oran : 0, kureler: gorunenKureler(), zaman: hareketli ? simdi : 0,
-    yol: ipucu && ipucu.yol, patlama: patlama
+  gorunum.efekt({
+    kureler: gorunenKureler(), zaman: azHareket.matches ? 0 : simdi,
+    yol: ipucu && ipucu.yol, patlama: azHareket.matches ? null : patlama
   });
 }
 
-// Yerinde duran hareketler (küre, ipucu oku, halka): yalnız gerektiğinde, saniyede ~30 kez
-// (dokunmatikte ~20: pil). Sekme gizliyken tarayıcı bu döngüyü zaten durdurur.
-let sonCizim = 0;
-function bostaCanlandir(simdi) {
-  requestAnimationFrame(bostaCanlandir);
-  if (ekran !== 'oyun' || animasyon || ezilme || azHareket.matches || simdi - sonCizim < (dokunmatik ? 48 : 32)) return;
-  if (!bolum || !(patlama || ipucu || gorunenKureler().length)) return;
-  sonCizim = simdi;
-  ciz(gorunenBoya());
+// Küpün yakınındaki (en çok iki buçuk kare) kürenin yönü.
+function yakinKure(yer) {
+  let en = 2.5, yon = null;
+  gorunenKureler().forEach(function (no) {
+    const dx = no % bolum.en - yer.x, dy = Math.floor(no / bolum.en) - yer.y, u = Math.hypot(dx, dy);
+    if (u > 0 && u <= en) { en = u; yon = { x: dx / u, y: dy / u }; }
+  });
+  return yon;
 }
 
-// Ara sıra göz kırpar.
-function gozKirp() {
-  setTimeout(function () {
-    if (ekran === 'oyun' && bolum && !azHareket.matches && !document.hidden) {
-      gozKapali = true;
-      ciz(gorunenBoya());
-      setTimeout(function () { gozKapali = false; ciz(gorunenBoya()); }, 130);
-    }
-    gozKirp();
-  }, 2500 + Math.random() * 4000);
+function kupCizdir() {
+  if (!tahtaHazirMi()) return;
+  const yer = kareYeri(), simdi = performance.now();
+  kupYuzu.yakin = animasyon ? null : yakinKure(yer);
+  kupYuzu.ipucu = ipucu && ipucu.yon;
+  kupYuzu.kaygili = mod === 'bolum' && durum.hamle > 0 && !kazandiMi(bolum, durum) &&
+    anlikSinir(hedef, durum.boyali.size) - durum.hamle === 1;
+  gorunum.kup(yer, {
+    renk: RENKLER[kayit.renk], bakis: bakis, ezilme: ezilme ? ezilme.oran : 0,
+    yuz: yuzHesapla(kupYuzu, simdi, azHareket.matches)
+  });
+}
+
+// Küre, ok ve halka: yalnız varsa, saniyede ~25 kez. Sekme gizliyken çizilmez.
+function bostaCanlandir() {
+  setTimeout(bostaCanlandir, 40);
+  if (ekran !== 'oyun' || animasyon || azHareket.matches || document.hidden || !bolum) return;
+  if (patlama || ipucu || gorunenKureler().length) efektCizdir();
+}
+
+// Yüz: küçük bir tuval; çoğu an görünüş aynı kalır ve hiç çizilmez.
+function yuzDongusu() {
+  setTimeout(yuzDongusu, animasyon ? 200 : 60);
+  if (ekran === 'oyun' && bolum && !animasyon && !ezilme && !document.hidden) kupCizdir();
 }
 
 document.addEventListener('keydown', function (olay) {
@@ -534,25 +634,42 @@ $('kutlamaTuvali').addEventListener('click', function () { Kutlama.atla(); });
   }, true);
 });
 
-// Parmakla (ya da fareyle) kaydırma: oyun ekranının düğme olmayan her yerinden.
+// Dokunmadan yapılabilen ses hazırlığı, sayfa açıldıktan sonra boş anda: ilk hamle takılmasın.
+window.addEventListener('load', function () { Ses.isit(); });
+
+// Parmakla (ya da fareyle) sürükleme: parmak kalkmadan art arda yön verilebilir.
+// Hesap kurallar.js'teki surukle'de; burada yalnız tarayıcı olayları var.
 let dokunma = null;
-function kaydirmaDene(olay) {
-  if (!dokunma || olay.pointerId !== dokunma.kimlik) return;
-  const yon = kaydirmaYonu(olay.clientX - dokunma.x, olay.clientY - dokunma.y,
-    olay.pointerType === 'mouse' ? 24 : 18);
-  if (!yon) return;
-  dokunma = null; // bir kaydırma = bir hamle
-  oyna(yon);
+function esikler(olay) {
+  const olcek = Math.min(window.innerWidth, window.innerHeight) / 390;
+  const esik = Math.round(Math.max(22, Math.min(28, 24 * olcek)));
+  return { esik: esik, ilk: olay.pointerType === 'mouse' ? 24 : 18 };
 }
 $('ekran-oyun').addEventListener('pointerdown', function (olay) {
   if (olay.isPrimary === false || olay.button > 0) return; // ikinci parmak yok sayılır
   if (olay.target.closest('button, a, input, #bitisPaneli, #kutlamaTuvali')) return;
-  dokunma = { x: olay.clientX, y: olay.clientY, kimlik: olay.pointerId };
+  dokunma = surukleBaslat(olay.clientX, olay.clientY);
+  dokunma.kimlik = olay.pointerId;
+  dirilt();
 });
-window.addEventListener('pointermove', kaydirmaDene);
+window.addEventListener('pointermove', function (olay) {
+  if (!dokunma || olay.pointerId !== dokunma.kimlik) return;
+  if (olay.pointerType === 'mouse' && olay.buttons === 0) { dokunma = null; return; } // pencere dışında bırakılmış
+  const e = esikler(olay);
+  const yon = surukle(dokunma, olay.clientX, olay.clientY, hamleAlir(), e.esik, e.ilk);
+  if (yon) oyna(yon);
+});
 // Çok hızlı savurmada ara hareket gelmeyebilir: parmak kalkınca da bakılır.
-window.addEventListener('pointerup', function (olay) { kaydirmaDene(olay); dokunma = null; });
-window.addEventListener('pointercancel', function () { dokunma = null; });
+window.addEventListener('pointerup', function (olay) {
+  if (!dokunma || olay.pointerId !== dokunma.kimlik) return;
+  const yon = hamleAlir() ? surukleBitir(dokunma, olay.clientX, olay.clientY, esikler(olay).ilk) : null;
+  dokunma = null;
+  if (yon) oyna(yon);
+});
+window.addEventListener('pointercancel', function (olay) {
+  if (dokunma && olay.pointerId === dokunma.kimlik) dokunma = null;
+});
+window.addEventListener('blur', function () { dokunma = null; });
 // Hızlı savurmayı tarayıcı "kaydırma" sayıp ardından gelen ilk dokunuşu yutmasın
 // (eski iOS'ta aşağı çekip yenilemeyi de keser). Bitiş özeti kayabilsin.
 $('ekran-oyun').addEventListener('touchmove', function (olay) {
@@ -581,8 +698,9 @@ $('kullanDugmesi').addEventListener('click', function () {
 });
 
 // Oyun alanının boyu yazılara göre de değişebilir; alanı izleriz.
-window.addEventListener('resize', function () { boyutla(); });
+window.addEventListener('resize', function () { boyutla(true); });
 if (window.ResizeObserver) new ResizeObserver(function () { boyutla(); }).observe($('sahne'));
+['keydown', 'click'].forEach(function (tur) { window.addEventListener(tur, function () { if (bolum) dirilt(); }); });
 // Telefon yan çevrilirse süren kutlamanın yerleri kayar: özet hemen gösterilir.
 const dikDurus = window.matchMedia('(orientation: portrait)');
 if (dikDurus.addEventListener) {
