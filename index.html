@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Boya Kutusu</title>
+  <meta name="description" content="Kareyi kaydır, kutunun her yerini boya. Sakin bir bulmaca oyunu. A calm sliding paint puzzle.">
+  <meta name="theme-color" content="#1c4638">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Boya Kutusu">
+  <!-- https://ismeteren41.github.io/boya-kutusu/ yerine paketle.ps1 gerçek adresi yazar; paylaşım önizlemesi tam adres ister. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Boya Kutusu">
+  <meta property="og:description" content="Kareyi kaydır, kutunun her yerini boya. Sakin bir bulmaca oyunu.">
+  <meta property="og:url" content="https://ismeteren41.github.io/boya-kutusu/">
+  <meta property="og:image" content="https://ismeteren41.github.io/boya-kutusu/paylasim.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Boya Kutusu">
+  <meta name="twitter:description" content="Kareyi kaydır, kutunun her yerini boya. Sakin bir bulmaca oyunu.">
+  <meta name="twitter:image" content="https://ismeteren41.github.io/boya-kutusu/paylasim.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <!-- Yazılar burada değil dil.js içindedir: data-metin / data-etiket hangi yazının geleceğini söyler.
+       data-simge: ekranlar.js oraya küçük bir çizim (SVG) koyar. -->
+  <main id="ekran-menu" class="ekran">
+    <div class="vitrin">
+      <h1><canvas id="baslikTuvali" aria-hidden="true"></canvas><span class="gizli" id="baslikYazisi"></span></h1>
+      <canvas id="vitrinTuvali" aria-hidden="true"></canvas>
+    </div>
+    <div class="yan">
+      <div class="menuListe">
+        <button type="button" id="oynaDugmesi" class="ana"></button>
+        <button type="button" data-git="bolumler" data-metin="bolumler"></button>
+        <button type="button" id="dolapDugmesi" data-git="dolap"></button>
+        <button type="button" id="nasilDugmesi" data-metin="nasil"></button>
+        <button type="button" data-git="ayarlar" data-metin="ayarlar"></button>
+        <button type="button" id="paylasDugmesi" hidden></button>
+      </div>
+      <div class="secim" role="group" data-etiket="dilSec">
+        <button type="button" data-dil="tr"></button>
+        <button type="button" data-dil="en"></button>
+      </div>
+    </div>
+  </main>
+
+  <main id="ekran-bolumler" class="ekran" hidden>
+    <div class="ust">
+      <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
+      <h2 data-metin="bolumler"></h2>
+    </div>
+    <nav id="bolumSecici" data-etiket="bolumler"></nav>
+    <p class="ipucu" data-metin="bolumAciklama"></p>
+  </main>
+
+  <main id="ekran-dolap" class="ekran" hidden>
+    <div class="ust">
+      <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
+      <h2 data-metin="dolap"></h2>
+    </div>
+    <div id="onizleme" role="img"><canvas id="onizlemeTuvali"></canvas></div>
+    <p id="secilenAd"></p>
+    <p class="ipucu" data-metin="dolapAciklama"></p>
+    <div id="renkListesi"></div>
+  </main>
+
+  <main id="ekran-ayarlar" class="ekran" hidden>
+    <div class="ust">
+      <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
+      <h2 data-metin="ayarlar"></h2>
+    </div>
+    <div class="ayar">
+      <label for="muzikKaydirici" data-metin="muzikSesi"></label>
+      <output id="muzikYuzde" for="muzikKaydirici"></output>
+      <input type="range" id="muzikKaydirici" min="0" max="100" step="1">
+    </div>
+    <div class="ayar">
+      <label for="efektKaydirici" data-metin="efektSesi"></label>
+      <output id="efektYuzde" for="efektKaydirici"></output>
+      <input type="range" id="efektKaydirici" min="0" max="100" step="1">
+    </div>
+    <div class="ayar" id="titresimAyari" hidden>
+      <span data-metin="titresim"></span>
+      <button type="button" id="titresimDugmesi"></button>
+    </div>
+    <p class="ipucu" data-metin="ayarIpucu"></p>
+    <h3 data-metin="dilSec"></h3>
+    <div class="secim" role="group" data-etiket="dilSec">
+      <button type="button" data-dil="tr"></button>
+      <button type="button" data-dil="en"></button>
+    </div>
+  </main>
+
+  <main id="ekran-oyun" class="ekran" hidden>
+    <div class="ust oyunUst">
+      <button type="button" class="simgeli" data-git="menu" data-etiket="menu"><i data-simge="menu"></i></button>
+      <h2 id="oyunBaslik"></h2>
+      <div class="ustSag">
+        <button type="button" class="simgeli yalnizBolum" data-git="bolumler" data-etiket="bolumler"><i data-simge="bolumler"></i></button>
+        <button type="button" class="simgeli yalnizBolum" id="muzikDugmesi" data-etiket="muzik"><i data-simge="muzik"></i></button>
+        <button type="button" class="simgeli yalnizBolum" id="efektDugmesi" data-etiket="efektler"><i data-simge="efekt"></i></button>
+        <button type="button" class="yalnizOgretici" id="atlaDugmesi" data-metin="atla"></button>
+      </div>
+    </div>
+
+    <section class="bilgi">
+      <div id="sayac" aria-live="polite">
+        <b id="kalanSayi"></b>
+        <span><span id="kalanEtiket"></span><small id="kalanNot"></small></span>
+      </div>
+      <div id="boyaSayaci" role="progressbar" aria-valuemin="0" aria-valuemax="10">
+        <div id="sayacHucreleri"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <b>+1</b>
+      </div>
+      <p id="kucukBilgi"><span id="hamleYazisi"></span><span id="yuzdeYazisi"></span></p>
+      <p id="odulCipi" class="yalnizBolum"></p>
+    </section>
+
+    <section id="ogreticiKutusu" class="yalnizOgretici">
+      <b id="adimYazisi"></b>
+      <p id="ogreticiYazi" aria-live="polite"></p>
+      <button type="button" id="ileriDugmesi" class="ana" hidden></button>
+    </section>
+
+    <div id="sahne" tabindex="-1" data-etiket="oyunAlani">
+      <canvas id="tuval" role="img" data-etiket="oyunAlani"></canvas>
+    </div>
+
+    <footer>
+      <p id="mesaj" role="status"></p>
+      <div class="araclar">
+        <button type="button" id="geriAlDugmesi"><i data-simge="geriAl"></i><span data-metin="geriAl"></span><kbd>Z</kbd></button>
+        <button type="button" id="bastanDugmesi"><i data-simge="bastan"></i><span data-metin="bastan"></span><kbd>R</kbd></button>
+        <button type="button" id="yetenekDugmesi" hidden><i data-simge="goz"></i><span class="iki"><b data-metin="yetenek"></b><small id="yetenekHali"></small></span><em id="yetenekSayi"></em><kbd>F</kbd></button>
+      </div>
+    </footer>
+
+    <canvas id="kutlamaTuvali" aria-hidden="true" hidden></canvas>
+
+    <div id="bitisPaneli" role="dialog" aria-labelledby="bitisBaslik" hidden>
+      <div class="kart">
+        <h2 id="bitisBaslik"></h2>
+        <div id="bitisYildiz" class="yildizlar" role="img"></div>
+        <strong id="kusursuz" hidden></strong>
+        <p id="bitisYazi"></p>
+        <p id="bitisEk"></p>
+        <div id="odulKutusu">
+          <!-- Açılan boya kutusu: kapak yana devrilir, içinde yeni renk. -->
+          <svg id="boyaKutusuResmi" viewBox="0 0 120 84" aria-hidden="true" hidden>
+            <path class="teneke" d="M24 34v36c0 7 16 11 32 11s32-4 32-11V34"/>
+            <path class="etiket" d="M24 46c6 5 18 7 32 7s26-2 32-7v18c-6 5-18 7-32 7s-26-2-32-7z"/>
+            <ellipse class="agiz" cx="56" cy="34" rx="32" ry="11"/>
+            <ellipse class="boyaYuzu" cx="56" cy="35" rx="27" ry="8"/>
+            <path class="akinti" d="M36 41c0 9-2 14 2 16s5-2 4-6 1-6 2-7z"/>
+            <g class="kapak"><ellipse cx="56" cy="31" rx="33" ry="11"/><ellipse class="kapakBoya" cx="56" cy="30" rx="17" ry="5"/></g>
+          </svg>
+          <p><span id="odulYazisi"></span> <span id="odulRengi"></span></p>
+          <div id="yeniDugmeleri" class="dugmeler">
+            <button type="button" id="kullanDugmesi" class="ana"></button>
+            <button type="button" data-git="dolap" data-metin="dolabaGit"></button>
+          </div>
+        </div>
+        <p id="ozelSatir" hidden></p>
+        <button type="button" id="skorDugmesi" hidden></button>
+        <div class="dugmeler">
+          <button type="button" id="tekrarDugmesi" data-metin="tekrar"></button>
+          <button type="button" id="sonrakiDugmesi" class="ana"></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="kurallar.js"></script>
+  <script src="bolumler.js"></script>
+  <script src="dil.js"></script>
+  <script src="dolap.js"></script>
+  <script src="kayit.js"></script>
+  <script src="ses.js"></script>
+  <script src="ipucu.js"></script>
+  <script src="cizim.js"></script>
+  <script src="kutlama.js"></script>
+  <script src="paylas.js"></script>
+  <script src="oyun.js"></script>
+  <script src="yetenek.js"></script>
+  <script src="ogretici.js"></script>
+  <script src="ekranlar.js"></script>
+  <script src="kurulum.js"></script>
+</body>
+</html>

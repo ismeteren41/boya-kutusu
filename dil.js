@@ -1,0 +1,165 @@
+// Ekrandaki bütün yazılar burada. İki dilde de aynı anahtarlar olmalı (test.html denetler).
+// {n} gibi parçalar yazı gösterilirken doldurulur.
+
+const DIL_ADLARI = { tr: 'Türkçe', en: 'English' };
+
+const METINLER = {
+  tr: {
+    baslik: 'Boya Kutusu', baslik1: 'Boya', baslik2: 'Kutusu',
+    oyna: 'Oyna', devam: 'Devam et', bolumler: 'Bölümler', dolap: 'Dolap',
+    dolapSayi: 'Dolap {n}/{toplam}', nasil: 'Nasıl oynanır', ayarlar: 'Ayarlar',
+    menu: 'Menü', geri: 'Geri', dilSec: 'Dil',
+    bolumNo: 'Bölüm {n}', hamleSade: 'Hamle {n}',
+    kalanEtiket: '3 yıldız için kalan hamle', kalanKacti: '3 yıldız kaçtı: geri al ya da baştan', barDolunca: 'bar dolunca +1',
+    sayacEtiket: 'Boya sayacı: 10 yeni kare +1 hamle', sayacIlk: 'Yeni: boya sayacı. Her 10 yeni kare, 3 yıldız için +1 hamle kazandırır.',
+    boyanan: 'Boyanan %{n}', boyananAlan: 'Boyanan alan', oyunAlani: 'Oyun alanı',
+    geriAl: 'Geri al', bastan: 'Baştan', muzik: 'Müzik', efektler: 'Ses efektleri',
+    ipucu: 'Kaydır ya da ok tuşları: kare duvara kadar gider.',
+    yetenek: 'İleri Görüş', yetenekYok: 'önce küreyi al', yetenekHazir: 'hazır', yetenekDusunuyor: 'düşünüyor…', yetenekBitti: 'kullanıldı', yetenekObur: 'öbür küreyi al', yetenekAcik: 'ipucu açık',
+    kureIlk: 'Yeni: yerdeki küreyi al. Her küre, en iyi hamleyi bir kez gösterir.',
+    kureAlindi: 'Küre sende. Sıkışınca İleri Görüş (F) düğmesine bas. Her küre bir kullanım.',
+    yon_sag: 'Sağa git.', yon_sol: 'Sola git.', yon_yukari: 'Yukarı git.', yon_asagi: 'Aşağı git.',
+    ipucuIyi: 'En iyi ihtimalle {n} hamle kaldı; 3 yıldız hâlâ mümkün.',
+    ipucuGec: 'En az {n} hamle kaldı. Bu yoldan 3 yıldız olmuyor; geri alıp başka yol deneyebilirsin.',
+    odulAcik: '3 yıldız (toplam {h} hamleye kadar):', odulSende: 'Bu bölümün rengi sende:',
+    odulKacti: '{h} hamle doldu. 3 yıldız için baştan dene.',
+    tamam: 'Kutu boyandı!', tamamUc: 'Üç yıldız!', sonTamam: 'Son kutu da boyandı. Atölyede iş kalmadı!',
+    hepsiSende: 'On bir boyanın hepsi sende: dolap tamam!', kusursuz: 'Kusursuz!',
+    artanHak: 'Artan hamle hakkı: {n}', tamSinirda: 'Tam sınırda bitirdin.', sinirAsildi: '3 yıldız sınırını {n} hamle aştın (sınır {h}).',
+    renkSende: 'Bu bölümün boyası zaten dolabında.',
+    yildizEtiket: '3 üzerinden {n} yıldız', bitisYazi: '{n} hamlede bitirdin.',
+    tekrar: 'Tekrar oyna', sonraki: 'Sonraki bölüm', basaDon: 'Başa dön',
+    yeniRenk: 'Yeni renk açıldı: {renk}!', hemenKullan: 'Hemen kullan',
+    kullaniliyor: 'Kullanılıyor', dolabaGit: 'Dolaba git',
+    ucYildizIcin: 'En çok {h} hamlede bitirirsen 3 yıldız ve {renk} boyası senin.',
+    ucYildizSende: '3 yıldız için en çok {h} hamle. Bu bölümün rengi zaten sende.',
+    bolumAciklama: 'Renk şeridi: o bölümde kazanılacak bir boya var.',
+    bolumEtiket: 'Bölüm {n}', bolumYildiz: 'tamamlandı, {n} yıldız', bolumOdul: 'ödül bekliyor: {renk}',
+    dolapAciklama: 'Seçtiğin renk hem kareni hem izini boyar.',
+    secili: 'Seçili', sec: 'Seç', kilitli: 'Kilitli',
+    kilitNasil: "Bölüm {n}'{ek} 3 yıldızla bitir", onizleme: 'Önizleme: {renk}',
+    muzikSesi: 'Müzik sesi', efektSesi: 'Efekt sesi', yuzde: '%{n}',
+    ayarIpucu: 'Oyunda M müziği, E efektleri kapatıp açar.',
+    atla: 'Atla', ileri: 'İleri',
+    ipucuDokun: 'Kaydır: kare duvara kadar gider.',
+    kureAlindiDokun: 'Küre sende. Sıkışınca İleri Görüş düğmesine dokun. Her küre bir kullanım.',
+    ayarIpucuDokun: 'Müziği ve efektleri oyun ekranındaki düğmelerden de kapatabilirsin.',
+    ogr1Dokun: 'Bir yön seç: parmağınla kaydır. Kare duvara çarpana kadar durmaz.',
+    ogr4GeriDokun: 'Şimdi Geri al ya da Baştan düğmesine dokun.',
+    ogr5HazirDokun: 'Küre sende. Şimdi İleri Görüş düğmesine dokun.',
+    titresim: 'Titreşim', acik: 'Açık', kapali: 'Kapalı',
+    gonder: 'Arkadaşına gönder', skorPaylas: 'Skorunu paylaş',
+    kopyalandi: 'Bağlantı kopyalandı', kopyalaElle: 'Bağlantıyı buradan kopyala:',
+    davetYazisi: 'Boya Kutusu: kareyi kaydır, kutunun her yerini boya.',
+    skorYazisi: 'Boya Kutusu, Bölüm {n}: {h} hamlede 3 yıldız ★★★', oyunaBasla: 'Oyuna başla', adim: 'Alıştırma {n}/{toplam}',
+    ogr1: 'Bir yön seç: ok tuşuna bas ya da parmağınla kaydır. Kare duvara çarpana kadar durmaz.',
+    ogr1Engel: 'O yönde duvar var. Başka bir yön dene.',
+    ogr1Tamam: 'Gördün mü? Kare duvara kadar kaydı.',
+    ogr2: 'Geçtiğin her yer boyanır. Kutunun tamamını boya.',
+    ogrKalan: 'Güzel! Boyanmamış kare: {n}',
+    ogr2Tamam: 'Her yer boyandı. Bölüm böyle biter.',
+    ogr3: 'İç duvarlar işine yarar: kare onlara çarpınca durur. Kutuyu boya.',
+    ogr3Durdu: 'İç duvar seni durdurdu; buradan yeni bir yol açılır. Boyanmamış kare: {n}',
+    ogr3Tamam: 'Harika! Duvarları durak gibi kullandın.',
+    ogr4: 'Yanlış hamle sorun değil. Önce bir hamle yap.',
+    ogr4Geri: 'Şimdi Geri al (Z) ya da Baştan (R) düğmesini kullan.',
+    ogr4Hedef: 'Kutuyu boya. En çok {h} hamlede bitirmek 3 yıldızdır; bölümlerde 3 yıldız yeni bir renk kazandırır.',
+    ogr4Tamam: 'Güzel! Bölümlerde 3 yıldız yeni renk; her 10 yeni kare de +1 hamle hakkı.',
+    ogr5: 'Yerdeki küre İleri Görüş verir. Üstünden geçerek al.',
+    ogr5Hazir: 'Küre sende. Şimdi İleri Görüş (F) düğmesine bas.',
+    ogr5Ok: 'Ok, en kısa yolun ilk hamlesini gösteriyor. Kutuyu boya.',
+    ogr5Tamam: 'Hazırsın! Her küre bir kullanım verir.',
+    renk0: 'Gelincik Kırmızısı', renk1: 'Deniz Mavisi', renk2: 'Çimen Yeşili', renk3: 'Mandalina',
+    renk4: 'Üzüm Moru', renk5: 'Bal Sarısı', renk6: 'Turkuaz', renk7: 'Şeker Pembesi',
+    renk8: 'Kakao', renk9: 'Gök Mavisi', renk10: 'Fıstık Yeşili'
+  },
+  en: {
+    baslik: 'Paint Box', baslik1: 'Paint', baslik2: 'Box',
+    oyna: 'Play', devam: 'Continue', bolumler: 'Levels', dolap: 'Wardrobe',
+    dolapSayi: 'Wardrobe {n}/{toplam}', nasil: 'How to play', ayarlar: 'Settings',
+    menu: 'Menu', geri: 'Back', dilSec: 'Language',
+    bolumNo: 'Level {n}', hamleSade: 'Moves {n}',
+    kalanEtiket: 'moves left for 3 stars', kalanKacti: '3 stars missed: undo or restart', barDolunca: 'full bar gives +1',
+    sayacEtiket: 'Paint gauge: 10 new tiles give +1 move', sayacIlk: 'New: the paint gauge. Every 10 new tiles earn +1 move for 3 stars.',
+    boyanan: 'Painted {n}%', boyananAlan: 'Painted area', oyunAlani: 'Game board',
+    geriAl: 'Undo', bastan: 'Restart', muzik: 'Music', efektler: 'Sound effects',
+    ipucu: 'Swipe or use arrow keys: the square slides until a wall.',
+    yetenek: 'Foresight', yetenekYok: 'get the orb first', yetenekHazir: 'ready', yetenekDusunuyor: 'thinking…', yetenekBitti: 'used', yetenekObur: 'get the other orb', yetenekAcik: 'hint shown',
+    kureIlk: 'New: pick up the orb. Each orb shows your best move once.',
+    kureAlindi: 'You have the orb. When stuck, press Foresight (F). One use per orb.',
+    yon_sag: 'Go right.', yon_sol: 'Go left.', yon_yukari: 'Go up.', yon_asagi: 'Go down.',
+    ipucuIyi: 'Moves left at best: {n}. 3 stars are still possible.',
+    ipucuGec: 'Moves left at least: {n}. No 3 stars from here; you can undo and try another way.',
+    odulAcik: '3 stars (up to {h} moves in all):', odulSende: 'You own this level’s colour:',
+    odulKacti: 'All {h} moves used. Restart to try for 3 stars.',
+    tamam: 'Box painted!', tamamUc: 'Three stars!', sonTamam: 'The last box is painted too. The workshop is done!',
+    hepsiSende: 'All eleven paints are yours: the wardrobe is full!', kusursuz: 'Flawless!',
+    artanHak: 'Moves to spare: {n}', tamSinirda: 'Right on the limit.', sinirAsildi: 'Over the 3-star limit by {n} (limit {h}).',
+    renkSende: 'This level’s paint is already in your wardrobe.',
+    yildizEtiket: '{n} out of 3 stars', bitisYazi: 'You finished in {n} moves.',
+    tekrar: 'Play again', sonraki: 'Next level', basaDon: 'Back to start',
+    yeniRenk: 'New colour unlocked: {renk}!', hemenKullan: 'Use it now',
+    kullaniliyor: 'In use', dolabaGit: 'Go to wardrobe',
+    ucYildizIcin: 'Finish in {h} moves or fewer for 3 stars and the {renk} paint.',
+    ucYildizSende: '3 stars need {h} moves or fewer. You already own this colour.',
+    bolumAciklama: 'A colour strip means that level still has a paint to win.',
+    bolumEtiket: 'Level {n}', bolumYildiz: 'completed, {n} stars', bolumOdul: 'reward waiting: {renk}',
+    dolapAciklama: 'Your colour paints both the square and its trail.',
+    secili: 'Selected', sec: 'Select', kilitli: 'Locked',
+    kilitNasil: 'Finish level {n} with 3 stars', onizleme: 'Preview: {renk}',
+    muzikSesi: 'Music volume', efektSesi: 'Effects volume', yuzde: '{n}%',
+    ayarIpucu: 'In the game, M toggles music and E toggles effects.',
+    atla: 'Skip', ileri: 'Next',
+    ipucuDokun: 'Swipe: the square slides until a wall.',
+    kureAlindiDokun: 'You have the orb. When stuck, tap Foresight. One use per orb.',
+    ayarIpucuDokun: 'You can also mute music and effects with the buttons on the game screen.',
+    ogr1Dokun: 'Pick a direction: swipe with your finger. The square only stops at a wall.',
+    ogr4GeriDokun: 'Now tap Undo or Restart.',
+    ogr5HazirDokun: 'You have the orb. Now tap Foresight.',
+    titresim: 'Vibration', acik: 'On', kapali: 'Off',
+    gonder: 'Send to a friend', skorPaylas: 'Share your score',
+    kopyalandi: 'Link copied', kopyalaElle: 'Copy the link from here:',
+    davetYazisi: 'Paint Box: slide the square and paint the whole box.',
+    skorYazisi: 'Paint Box, level {n}: 3 stars in {h} moves ★★★', oyunaBasla: 'Start playing', adim: 'Practice {n}/{toplam}',
+    ogr1: 'Pick a direction: press an arrow key or swipe. The square only stops at a wall.',
+    ogr1Engel: 'There is a wall that way. Try another direction.',
+    ogr1Tamam: 'See? The square slid all the way to the wall.',
+    ogr2: 'You paint wherever you pass. Paint the whole box.',
+    ogrKalan: 'Nice! Unpainted tiles: {n}',
+    ogr2Tamam: 'All painted. That is how a level ends.',
+    ogr3: 'Inner walls help you: the square stops when it hits them. Paint the box.',
+    ogr3Durdu: 'The inner wall stopped you, opening a new path. Unpainted tiles: {n}',
+    ogr3Tamam: 'Great! You used walls as stepping stones.',
+    ogr4: 'A wrong move is fine. First, make any move.',
+    ogr4Geri: 'Now use Undo (Z) or Restart (R).',
+    ogr4Hedef: 'Paint the box. {h} moves or fewer earns 3 stars; in the levels, 3 stars win a new colour.',
+    ogr4Tamam: 'Nice! In levels, 3 stars win a colour, and every 10 new tiles add +1 move.',
+    ogr5: 'The orb on the floor grants Foresight. Pass over it.',
+    ogr5Hazir: 'You have the orb. Now press Foresight (F).',
+    ogr5Ok: 'The arrow shows the first move of the shortest way. Paint the box.',
+    ogr5Tamam: 'You are ready! Each orb gives one use.',
+    renk0: 'Poppy Red', renk1: 'Sea Blue', renk2: 'Grass Green', renk3: 'Tangerine',
+    renk4: 'Grape Purple', renk5: 'Honey Yellow', renk6: 'Turquoise', renk7: 'Candy Pink',
+    renk8: 'Cocoa', renk9: 'Sky Blue', renk10: 'Pistachio'
+  }
+};
+
+// "Bölüm 4'ü", "Bölüm 6'yı": Türkçede ek sayının okunuşuna göre değişir.
+const BOLUM_EKLERI = ['i', 'yi', 'ü', 'ü', 'i', 'yı', 'yi', 'i', 'u', 'u'];
+
+let dil = 'tr';
+// Ana işaretçisi parmak olan cihaz: tuş yerine kaydırma anlatılır.
+let dokunmatik = typeof window !== 'undefined' && !!window.matchMedia &&
+  window.matchMedia('(pointer: coarse)').matches;
+
+// Tarayıcı Türkçe ise Türkçe, değilse İngilizce.
+function ilkDil(tarayiciDili) {
+  return String(tarayiciDili || '').toLowerCase().startsWith('tr') ? 'tr' : 'en';
+}
+
+function metin(anahtar, degerler) {
+  const dokun = anahtar + 'Dokun';
+  return METINLER[dil][dokunmatik && METINLER[dil][dokun] ? dokun : anahtar].replace(/\{(\w+)\}/g, function (tam, ad) {
+    return degerler && ad in degerler ? degerler[ad] : tam;
+  });
+}
