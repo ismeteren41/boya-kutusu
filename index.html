@@ -41,8 +41,13 @@
         <button type="button" id="bolumlerDugmesi" data-git="bolumler" data-metin="bolumler"></button>
         <button type="button" id="dolapDugmesi" data-git="dolap"></button>
         <button type="button" id="zorDugmesi" data-git="zor" data-metin="zorDugme"></button>
-        <button type="button" id="nasilDugmesi" data-metin="nasil"></button>
         <button type="button" id="ayarlarDugmesi" data-git="ayarlar" data-metin="ayarlar"></button>
+        <button type="button" id="nasilDugmesi" data-metin="nasil"></button>
+        <!-- Başarımlar: kurdeleli rozet; yanında yazı yerine sayısı. -->
+        <button type="button" id="basarimDugmesi" data-git="basarimlar" data-etiket="basarimlar">
+          <svg viewBox="0 0 24 20" aria-hidden="true"><path class="kurdele" d="M6 8l-3 11 4-2 3 3 2-8zM18 8l3 11-4-2-3 3-2-8z"/><circle cx="12" cy="8" r="7.5"/><path class="yildizi" d="M12 3.6l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z"/></svg>
+          <b id="basarimSayaci"></b>
+        </button>
         <button type="button" id="paylasDugmesi" hidden></button>
       </div>
     </div>
@@ -74,6 +79,7 @@
       <h2 data-baslik="zorDugme"></h2>
     </div>
     <div id="zorListesi"></div>
+    <p id="zorMesaji" class="mesajBandi" role="status"></p>
   </main>
 
   <main id="ekran-dolap" class="ekran" hidden>
@@ -135,6 +141,18 @@
     <button type="button" id="sifirlaDugmesi" data-metin="sifirla"></button>
     <p id="sifirlandi" role="status"></p>
   </main>
+
+  <!-- Başarımlar: damga defteri. -->
+  <main id="ekran-basarimlar" class="ekran" hidden>
+    <div class="ust">
+      <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
+      <h2 data-baslik="basarimlar"></h2>
+    </div>
+    <p id="basarimSayisi"></p>
+    <ul id="basarimListesi"></ul>
+  </main>
+
+  <div id="basarimBildirimi" role="status" hidden><canvas aria-hidden="true"></canvas><span><small></small><b></b></span></div>
 
   <main id="ekran-oyun" class="ekran" hidden>
     <canvas id="masaTuvali" class="masa" aria-hidden="true" hidden></canvas>
@@ -243,6 +261,7 @@
   <script src="dil.js"></script>
   <script src="diller.js"></script>
   <script src="dolap.js"></script>
+  <script src="basarim.js"></script>
   <script src="kayit.js"></script>
   <script src="ses.js"></script>
   <script src="ipucu.js"></script>

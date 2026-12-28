@@ -66,6 +66,7 @@ function kayitDuzelt(ham) {
     yeni[ad + 'Onceki'] = sayi(eski[ad + 'Onceki'], 1, 100, duzey || SES_VARSAYILAN[ad]);
     yeni[ad] = duzey > 0;
   });
+  yeni.basarim = basarimDuzelt(eski.basarim);
   return yeni;
 }
 
@@ -94,11 +95,14 @@ function sesAcKapa(kayit, ad) {
 
 // localStorage bazı tarayıcılarda kapalıdır; oyun yine de çalışmalı.
 function kayitOku() {
+  let okunan;
   try {
-    return kayitDuzelt(JSON.parse(localStorage.getItem(KAYIT_ADI)));
+    okunan = kayitDuzelt(JSON.parse(localStorage.getItem(KAYIT_ADI)));
   } catch (hata) {
-    return kayitDuzelt(null);
+    okunan = kayitDuzelt(null);
   }
+  basarimEsitle(okunan); // eskiden hak edilenler sessizce sayılır
+  return okunan;
 }
 
 function kayitYaz() {

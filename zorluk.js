@@ -33,6 +33,93 @@ const ZOR_TURLERI = [
         '#.###...#',
         '#.....###',
         '#########'
+      ] },
+      { enAz: 15, harita: [
+        '########',
+        '#....###',
+        '#.##...#',
+        '#....B.#',
+        '###....#',
+        '#...##.#',
+        '#.###..#',
+        '#..##.##',
+        '##....##',
+        '########'
+      ] },
+      { enAz: 17, harita: [
+        '########',
+        '##....##',
+        '#..##..#',
+        '#.####.#',
+        '#....#.#',
+        '##.....#',
+        '#...B.##',
+        '#.#...##',
+        '#...####',
+        '########'
+      ] },
+      { enAz: 19, harita: [
+        '#########',
+        '#####...#',
+        '##....#.#',
+        '#..#....#',
+        '#.##.B.##',
+        '#.##....#',
+        '#..#..#.#',
+        '##..###.#',
+        '###.....#',
+        '#########'
+      ] },
+      { enAz: 20, harita: [
+        '#########',
+        '##..#...#',
+        '##....#.#',
+        '##.##...#',
+        '##.#...##',
+        '#..B.#..#',
+        '#....##.#',
+        '####.#..#',
+        '####...##',
+        '#########'
+      ] },
+      { enAz: 22, harita: [
+        '#########',
+        '##....###',
+        '#..##.###',
+        '#.#...###',
+        '#...B..##',
+        '##...#.##',
+        '#..#....#',
+        '#..##.#.#',
+        '#.....#.#',
+        '#.......#',
+        '#########'
+      ] },
+      { enAz: 24, harita: [
+        '##########',
+        '#..#...###',
+        '#..#.#..##',
+        '#....##.##',
+        '#.B...#..#',
+        '#.....##.#',
+        '#.####...#',
+        '#...##...#',
+        '###.#....#',
+        '###...#..#',
+        '##########'
+      ] },
+      { enAz: 26, harita: [
+        '##########',
+        '#..##...##',
+        '#..#..#.##',
+        '#....##..#',
+        '#...####.#',
+        '#.B...##.#',
+        '#...#..#.#',
+        '#....##..#',
+        '####....##',
+        '######..##',
+        '##########'
       ] }
     ]
   }
@@ -47,28 +134,28 @@ function zorCoz(bolum) {
   const hepsi = (1n << BigInt(bolum.zemin.length)) - 1n;
   const bellek = new Map();
   let cikmaz = 0;
-  function ara(konum, boyali, maske) {
+  function ara(konum, boyali, maske, faz) {
     if (maske === hepsi) return { 0: 1 };
-    const anahtar = konum + ':' + maske;
+    const anahtar = konum + ':' + maske + ':' + faz;
     let sonuc = bellek.get(anahtar);
     if (sonuc) return sonuc;
     sonuc = {};
     let hamleVar = false;
     for (const yon in YONLER) {
-      const s = kaydir(bolum, konum, yon, boyali);
+      const s = kaydir(bolum, konum, yon, boyali, boyali, faz);
       if (!s.gecilen.length) continue;
       hamleVar = true;
       let yeni = maske;
       const kume = new Set(boyali);
       s.gecilen.forEach(function (no) { yeni |= bit.get(no); kume.add(no); });
-      const alt = ara(s.durak, kume, yeni);
+      const alt = ara(s.durak, kume, yeni, bolum.kapi ? 1 - faz : 0);
       for (const n in alt) sonuc[+n + 1] = (sonuc[+n + 1] || 0) + alt[n];
     }
     if (!hamleVar) cikmaz++;
     bellek.set(anahtar, sonuc);
     return sonuc;
   }
-  const uzunluklar = ara(bolum.baslangic, new Set([bolum.baslangic]), bit.get(bolum.baslangic));
+  const uzunluklar = ara(bolum.baslangic, new Set([bolum.baslangic]), bit.get(bolum.baslangic), 0);
   const boylar = Object.keys(uzunluklar).map(Number);
   return {
     enAz: boylar.length ? Math.min.apply(null, boylar) : -1,

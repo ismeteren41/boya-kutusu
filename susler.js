@@ -205,6 +205,106 @@ function gozlukCiz(c, b, id, yerler, r, govde) {
       c.fillRect(m.x - u * 1.5, ust + u, u * 0.6, u * 0.6);
       c.fillRect(m.x - u * 0.9, ust + u * 1.6, u * 0.6, u * 0.6);
     });
+  } else if (id === 'prizma') { // ucu aşağıda üçgen camlar
+    takim('#0b6f5c', 0.04, r * 1.05, r * 0.55);
+    mercek(function () {
+      c.moveTo(-r * 1.22, -r * 0.9);
+      c.lineTo(r * 1.22, -r * 0.9);
+      c.lineTo(0, r * 1.45);
+      c.closePath();
+    }, function () { doldur('rgba(120,255,215,0.3)'); ciz('#0b6f5c', 0.095); ciz('#37d6ad', 0.04); });
+  } else if (id === 'cicek') { // taç yapraklı çerçeve, ortası açık
+    takim('#3f7d1f', 0.035, r * 1.2);
+    mercek(function () {
+      for (let i = 0; i <= 6; i++) {
+        const a = (i - 0.5) / 6 * Math.PI * 2, o = a - Math.PI / 6;
+        if (!i) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else c.quadraticCurveTo(Math.cos(o) * r * 2.05, Math.sin(o) * r * 2.05, Math.cos(a) * r, Math.sin(a) * r);
+      }
+      c.closePath();
+      c.moveTo(r * 0.78, 0);
+      c.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    }, function () {
+      c.fillStyle = '#ffffff';
+      c.fill('evenodd');
+      ciz('#c2347a', 0.032);
+      c.beginPath();
+      c.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+      ciz('#f2b01e', 0.055);
+    });
+  } else if (id === 'simsek') { // şimşek biçimli sarı camlar
+    takim(M, 0.035, r * 0.6);
+    mercek(function () {
+      [[-0.55, -1.65], [1.15, -1.65], [0.5, -0.45], [1.3, -0.45], [-0.65, 1.65], [-0.2, 0.35], [-1.15, 0.35]].forEach(function (n, i) {
+        c[i ? 'lineTo' : 'moveTo'](n[0] * r, n[1] * r);
+      });
+      c.closePath();
+    }, function () { doldur('rgba(255,214,0,0.62)'); ciz(M, 0.075); ciz('#ffd400', 0.03); });
+  } else if (id === 'sapli') { // saplı gözlük: kulak sapı yok, elde tutulan çubuk
+    const altin = '#b57a10';
+    if (!tek) cizgi(sol.x + r * 0.8, y - r * 0.3, sag.x - r * 0.8, y - r * 0.3, altin, 0.045);
+    cizgi(sag.x + r * 0.5, y + r * 0.6, x1 + b * 0.02, y + r * 1.55, M, 0.085);
+    cizgi(sag.x + r * 0.5, y + r * 0.6, x1 + b * 0.02, y + r * 1.55, altin, 0.048);
+    daire(c, x1 + b * 0.02, y + r * 1.55, r * 0.3, altin);
+    mercek(function () { c.ellipse(0, 0, r * 0.92, r * 0.74, 0, 0, Math.PI * 2); },
+      function () { doldur('rgba(255,255,255,0.28)'); ciz(M, 0.07); ciz('#f0b43c', 0.035); });
+  } else if (id === 'kaynak') { // kaynakçı siperi: kalın plaka, dar yeşil pencere
+    const a = sol.x - r * (tek ? 1.7 : 1.25), z = sag.x + r * (tek ? 1.7 : 1.25);
+    cizgi(x0, y - r * 0.1, x1, y - r * 0.1, M, 0.07);
+    c.beginPath();
+    kutuYolu(c, a, y - r * 1.55, z - a, r * 2.8, [r * 0.35, r * 0.35, r * 0.9, r * 0.9]);
+    const pencere = function () { kutuYolu(c, a + r * 0.35, y - r * 0.55, z - a - r * 0.7, r * 1.05, [r * 0.15, r * 0.15, r * 0.15, r * 0.15]); };
+    pencere(); // plakada delik: koyu camın ardından gözler seçilir
+    c.fillStyle = '#7d868a';
+    c.fill('evenodd');
+    ciz(M, 0.04);
+    c.beginPath();
+    pencere();
+    doldur('rgba(14,64,34,0.72)');
+    ciz('#e4e8e6', 0.035);
+    cizgi(a + r * 0.7, y - r * 0.2, a + r * 1.5, y - r * 0.2, '#8dffb0', 0.035);
+    [a + r * 0.4, z - r * 0.4].forEach(function (px) {
+      daire(c, px, y - r * 1.1, r * 0.17, '#e4e8e6');
+      daire(c, px, y + r * 0.8, r * 0.17, '#e4e8e6');
+    });
+  } else if (id === 'dalgic') { // tek camlı dalış maskesi ve şnorkel
+    const a = sol.x - r * (tek ? 1.6 : 1.2), z = sag.x + r * (tek ? 1.6 : 1.15), orta = (a + z) / 2;
+    cizgi(x0, y, x1, y, M, 0.055);
+    c.beginPath(); // boru: ağız hizasından yukarı
+    c.moveTo(x1 - r * 0.9, y + r * 1.65);
+    c.quadraticCurveTo(x1 + b * 0.015, y + r * 1.7, x1 + b * 0.015, y + r * 0.7);
+    c.lineTo(x1 + b * 0.015, y - r * 1.45);
+    ciz(M, 0.11);
+    ciz('#ffcf1f', 0.065);
+    cizgi(x1 + b * 0.015, y - r * 1.5, x1 + b * 0.015, y - r * 1.2, '#e8432c', 0.09);
+    c.beginPath();
+    c.moveTo(a, y - r * 1.15);
+    c.lineTo(z, y - r * 1.15);
+    c.quadraticCurveTo(z + r * 0.2, y + r * 1.15, z - r * 0.75, y + r * 1.1);
+    c.quadraticCurveTo(orta + r * 0.35, y + r * 1.1, orta, y + r * 0.45);
+    c.quadraticCurveTo(orta - r * 0.35, y + r * 1.1, a + r * 0.75, y + r * 1.1);
+    c.quadraticCurveTo(a - r * 0.2, y + r * 1.15, a, y - r * 1.15);
+    doldur('rgba(140,225,255,0.4)');
+    ciz(M, 0.095);
+    ciz('#ff7a1a', 0.055);
+    cizgi(a + r * 0.45, y - r * 0.75, a + r * 1.05, y - r * 0.75, '#ffffff', 0.035);
+  } else if (id === 'maske') { // kahraman maskesi: göz delikli siyah bant
+    const a = x0 - b * 0.02, z = x1 + b * 0.02;
+    c.beginPath();
+    c.moveTo(a, y - r * 1.65);
+    c.quadraticCurveTo(a + r * 1.3, y - r * 0.9, (a + z) / 2, y - r * 0.75);
+    c.quadraticCurveTo(z - r * 1.3, y - r * 0.9, z, y - r * 1.65);
+    c.quadraticCurveTo(z - r * 0.1, y + r * 1.0, sag.x + r * 0.2, y + r * 1.3);
+    c.quadraticCurveTo((a + z) / 2 + r * 0.3, y + r * 1.2, (a + z) / 2, y + r * 0.6);
+    c.quadraticCurveTo((a + z) / 2 - r * 0.3, y + r * 1.2, sol.x - r * 0.2, y + r * 1.3);
+    c.quadraticCurveTo(a + r * 0.1, y + r * 1.0, a, y - r * 1.65);
+    yerler.forEach(function (m) {
+      c.moveTo(m.x + r * 0.8, m.y);
+      c.ellipse(m.x, m.y, r * 0.8, r * 0.7, 0, 0, Math.PI * 2);
+    });
+    c.fillStyle = '#2b1650';
+    c.fill('evenodd');
+    ciz('#b58cff', 0.028);
   }
   c.restore();
 }

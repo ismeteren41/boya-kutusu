@@ -23,7 +23,7 @@ function yetenekBas() {
     if (hal !== 'gizli') Ses.cal('engel');
     return;
   }
-  const adim = ipucuAramasi(bolum, durum.konum, durum.boyali);
+  const adim = ipucuAramasi(bolum, durum.konum, durum.boyali, durum.hamle % 2);
   const bu = arama = { kare: 0 };
   Ses.cal('tik');
   const surdur = function () {
@@ -40,10 +40,13 @@ function yetenekBas() {
 // Hak ancak sonuç ekrana gelince harcanır; yarıda kesilen arama hakkı yemez.
 function ipucuGoster(sonuc) {
   if (!sonuc.yon || !yetenekKullan(bolum, durum)) { guncelle(); return; }
+  deneme.ipucu = true;
+  const kayma_ = kaydir(bolum, durum.konum, sonuc.yon, null, durum.boyali, durum.hamle % 2);
   ipucu = {
     hamle: sonuc.hamle,
     yon: sonuc.yon,
-    yol: [durum.konum].concat(kaydir(bolum, durum.konum, sonuc.yon, null, durum.boyali).gecilen)
+    yol: [durum.konum].concat(kayma_.gecilen),
+    adimlar: kayma_.adimlar
   };
   bakis = sonuc.yon;
   Ses.cal('kure');
@@ -94,7 +97,7 @@ function mesajCiz() {
     yazi = metin(durum.kureler.length ? 'kureAlindi' : 'kureIlk');
   } else {
     onemli = false;
-    if (mod === 'bolum' && durum.hamle === 0) yazi = metin('ipucu');
+    if (mod === 'bolum' && durum.hamle === 0 && yerSirasi(sira) < 2) yazi = metin('ipucu');
   }
   satirYaz(yazi, onemli);
 }

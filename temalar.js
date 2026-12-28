@@ -14,28 +14,36 @@ const TEMALAR = [
     yenilik: { id: 'kopru', harf: 'K' } }, // bölümün yeni mekaniği: bir kez bilgi kartı
   { id: 'col', simge: 'kaktus', masa: '#8a4a22', desen: 'rgba(255,214,150,0.22)', cukur: '#5c2f13',
     duvar: '#3d281b', duvarYan: '#23160e', kenar: 'rgba(250,220,175,0.48)', zemin: '#ece3d1', iz: '#bda480', sus: 'rgba(225,175,115,0.55)',
-    esyalar: ['kaktus', 'gunes', 'tas', 'kaktus'] },
+    esyalar: ['kaktus', 'gunes', 'tas', 'kaktus'],
+    yenilik: { id: 'kum', harf: 'S' } },
   { id: 'gece', simge: 'ay', masa: '#171a3a', desen: 'rgba(150,160,240,0.16)', cukur: '#0c0e24',
     duvar: '#1e2036', duvarYan: '#0e0f1e', kenar: 'rgba(190,196,255,0.45)', zemin: '#dfe0ea', iz: '#9a9cbb', sus: 'rgba(255,214,110,0.75)',
-    esyalar: ['bina', 'ay', 'lamba', 'bina'] },
+    esyalar: ['bina', 'ay', 'lamba', 'bina'],
+    yenilik: { id: 'kapi', harf: 'ac' } },
   { id: 'ari', simge: 'kovan', masa: '#6e5208', desen: 'rgba(255,214,70,0.3)', cukur: '#473504',
     duvar: '#33280e', duvarYan: '#1d1606', kenar: 'rgba(255,224,130,0.5)', zemin: '#ede8d6', iz: '#bfa95e', sus: 'rgba(240,190,50,0.55)',
-    esyalar: ['ari', 'kovan', 'kavanoz', 'ari'] },
+    esyalar: ['ari', 'kovan', 'kavanoz', 'ari'],
+    yenilik: { id: 'bal', harf: 'H' } },
   { id: 'sualti', simge: 'balik', masa: '#0b4d55', desen: 'rgba(160,240,235,0.2)', cukur: '#063238',
     duvar: '#10313a', duvarYan: '#081b21', kenar: 'rgba(170,240,235,0.45)', zemin: '#daeae7', iz: '#80b0aa', sus: 'rgba(140,220,220,0.55)',
-    esyalar: ['mercan', 'balik', 'yosun', 'mercan'] },
+    esyalar: ['mercan', 'balik', 'yosun', 'mercan'],
+    yenilik: { id: 'akinti', harf: '^v<>' } },
   { id: 'seker', simge: 'lolipop', masa: '#73224b', desen: 'rgba(255,190,220,0.15)', cukur: '#4c1231',
     duvar: '#3b1a2d', duvarYan: '#220d19', kenar: 'rgba(255,200,226,0.5)', zemin: '#efe5e9', iz: '#c496aa', sus: 'rgba(255,170,205,0.6)',
-    esyalar: ['seker', 'lolipop', 'baston', 'seker'] },
+    esyalar: ['seker', 'lolipop', 'baston', 'seker'],
+    yenilik: { id: 'jole', harf: 'J' } },
   { id: 'maden', simge: 'kazma', masa: '#352c27', desen: 'rgba(220,195,170,0.16)', cukur: '#1f1915',
     duvar: '#261e18', duvarYan: '#130f0b', kenar: 'rgba(230,200,165,0.4)', zemin: '#e0ddd6', iz: '#9d9284', sus: 'rgba(120,215,225,0.7)',
-    esyalar: ['fener', 'kazma', 'kristal', 'fener'] },
+    esyalar: ['fener', 'kazma', 'kristal', 'fener'],
+    yenilik: { id: 'tunel', harf: '123' } },
   { id: 'gok', simge: 'balon', masa: '#2c5f9c', desen: 'rgba(225,242,255,0.22)', cukur: '#1c4272',
     duvar: '#223553', duvarYan: '#131f33', kenar: 'rgba(220,238,255,0.55)', zemin: '#e6edf3', iz: '#9ab1c8', sus: 'rgba(225,240,255,0.55)',
-    esyalar: ['bulut', 'balon', 'kus', 'bulut'] },
+    esyalar: ['bulut', 'balon', 'kus', 'bulut'],
+    yenilik: { id: 'ruzgar', harf: 'udlr' } },
   { id: 'kale', simge: 'kule', masa: '#45474e', desen: 'rgba(225,228,238,0.17)', cukur: '#2a2c31',
     duvar: '#25272e', duvarYan: '#131419', kenar: 'rgba(222,225,238,0.45)', zemin: '#e0e0e0', iz: '#98989e', sus: 'rgba(170,174,188,0.5)',
-    esyalar: ['kule', 'bayrak', 'kule', 'grib'] }
+    esyalar: ['kule', 'bayrak', 'kule', 'grib'],
+    yenilik: { id: 'karisim', harf: 'SacH^v<>J123udlrK' } }
 ];
 
 // Bir levelin masasındaki dört eşya: seçim ve taraf levele göre değişir, aynı bölümde iki level aynı görünmez.
@@ -748,8 +756,116 @@ function temaBulutu(c, x, y, r, renk, yuz) {
 }
 
 // Hikâye kartının küçük resmi. no: bölüm (0'dan); renk: o yerin boyası.
-// Bilgi kartının resmi, iki kare: kare köprüden geçer; arkasında köprü kırılır.
+// ---- Bilgi kartlarının küçük tahtası. ----
+// satirlar: harita harfleri; o: { boya: [[sütun, satır]], kup: [sütun, satır, yön], faz }
+function kartTahtasi(c, T, x0, y0, b, satirlar, renk, o) {
+  const en = satirlar[0].length, boy = satirlar.length;
+  c.fillStyle = T.duvar;
+  c.beginPath();
+  kutuYolu(c, x0 - 5, y0 - 8, b * en + 10, b * boy + 16, [7, 7, 7, 7]);
+  c.fill();
+  c.fillStyle = T.zemin;
+  c.fillRect(x0, y0, b * en, b * boy);
+  const boyali = function (x, y) { return (o.boya || []).some(function (k) { return k[0] === x && k[1] === y; }); };
+  satirlar.forEach(function (satir, y) {
+    for (let x = 0; x < en; x++) {
+      const harf = satir[x], px = x0 + x * b, py = y0 + y * b;
+      if (boyali(x, y)) {
+        c.fillStyle = renk;
+        c.fillRect(px, py, b + 0.5, b + 0.5);
+      }
+      c.fillStyle = 'rgba(90,100,90,0.35)';
+      c.fillRect(px + b - 1, py, 1, b);
+      if (harf === 'a' || harf === 'c') kapiCiz(c, px, py, b, harf, kapiAcikMi(harf, o.faz || 0) ? 1 : 0);
+      else if (harf !== '.') ozelCiz(c, px, py, b, harf, boyali(x, y) ? renk : null);
+    }
+  });
+  if (o.kup) {
+    c.save();
+    c.translate(x0, y0);
+    kupCiz(c, b, { renk: renk, bakis: o.kup[2], kare: { x: o.kup[0], y: o.kup[1] } });
+    const g = satirlar[o.kup[1]][o.kup[0]];
+    if (g === 'S' || g === 'H') { // kare kuma ya da bala gömülür: alt yanı nesnenin içinde
+      c.beginPath();
+      c.rect(o.kup[0] * b, (o.kup[1] + 0.66) * b, b, b * 0.34);
+      c.clip();
+      ozelCiz(c, o.kup[0] * b, o.kup[1] * b, b, g, renk);
+    }
+    c.restore();
+  }
+}
+
+function kartOku(c, x, y) {
+  c.strokeStyle = '#fffbe9';
+  c.lineWidth = 4;
+  c.lineCap = c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(x - 8, y);
+  c.lineTo(x + 8, y);
+  c.moveTo(x + 2, y - 6);
+  c.lineTo(x + 8, y);
+  c.lineTo(x + 2, y + 6);
+  c.stroke();
+}
+
+// İki kare: önce ve sonra.
+function ikiKare(c, T, en, boy, renk, b, satirlar, once, sonra) {
+  const gen = b * satirlar[0].length, y = (boy - b * satirlar.length) / 2;
+  kartTahtasi(c, T, 9, y, b, satirlar, renk, once);
+  kartTahtasi(c, T, en - 9 - gen, y, b, satirlar, renk, sonra);
+  kartOku(c, en / 2, boy / 2);
+  return { x: en - 9 - gen, y: y };
+}
+
+// Bilgi kartının resmi, iki kare. Her biri bölümün yeni kuralını gösterir.
 const YENILIK_RESIMLERI = {
+  kum: function (c, T, en, boy, renk) { // kuma girince durur
+    ikiKare(c, T, en, boy, renk, 36, ['.S.'], { kup: [0, 0, 'sag'] }, { boya: [[0, 0], [1, 0]], kup: [1, 0, 'sag'] });
+  },
+  kapi: function (c, T, en, boy, renk) { // bir hamle sonra kapı açılır
+    ikiKare(c, T, en, boy, renk, 36, ['.c.'], { kup: [0, 0, 'sag'], faz: 0 },
+      { boya: [[0, 0], [1, 0], [2, 0]], kup: [2, 0, 'sag'], faz: 1 });
+  },
+  bal: function (c, T, en, boy, renk) { // baldan yalnız bir kare çıkılır
+    ikiKare(c, T, en, boy, renk, 36, ['H..'], { boya: [[0, 0]], kup: [0, 0, 'sag'] }, { boya: [[0, 0], [1, 0]], kup: [1, 0, 'sag'] });
+  },
+  akinti: function (c, T, en, boy, renk) {
+    ikiKare(c, T, en, boy, renk, 34, ['.v.', '...'], { kup: [0, 0, 'sag'] }, { boya: [[0, 0], [1, 0], [1, 1]], kup: [1, 1, 'asagi'] });
+  },
+  jole: function (c, T, en, boy, renk) { // bir kareyi atlar, boyamaz
+    const b = 27, k = ikiKare(c, T, en, boy, renk, b, ['.J..'], { kup: [0, 0, 'sag'] }, { boya: [[0, 0], [1, 0], [3, 0]], kup: [3, 0, 'sag'] });
+    c.setLineDash([4, 4]);
+    [['#17231f', 4], ['#fffbe9', 2]].forEach(function (s) {
+      c.strokeStyle = s[0];
+      c.lineWidth = s[1];
+      c.beginPath();
+      c.moveTo(k.x + b * 1.5, k.y);
+      c.quadraticCurveTo(k.x + b * 2.5, k.y - b * 1.3, k.x + b * 3.5, k.y);
+      c.stroke();
+    });
+    c.setLineDash([]);
+  },
+  tunel: function (c, T, en, boy, renk) { // birinden girer, eşinden çıkar
+    ikiKare(c, T, en, boy, renk, 34, ['..1', '1..'], { kup: [0, 0, 'sag'] },
+      { boya: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], kup: [2, 1, 'sag'] });
+  },
+  ruzgar: function (c, T, en, boy, renk) { // tersine girilmez, yönünde geçilir
+    const b = 36, k = ikiKare(c, T, en, boy, renk, b, ['.r.'], { kup: [2, 0, 'sol'] }, { boya: [[0, 0], [1, 0], [2, 0]], kup: [2, 0, 'sag'] });
+    const x = 9 + b * 2, y = k.y + b / 2;
+    [['#fffbe9', 8], ['#c22a35', 4.5]].forEach(function (s) { // girilemez çarpısı
+      c.strokeStyle = s[0];
+      c.lineWidth = s[1];
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x - 7, y - 7); c.lineTo(x + 7, y + 7);
+      c.moveTo(x + 7, y - 7); c.lineTo(x - 7, y + 7);
+      c.stroke();
+    });
+  },
+  karisim: function (c, T, en, boy, renk) { // hepsi bir arada
+    kartTahtasi(c, T, 9, 22, 34, ['SH^', 'a..'], renk, { boya: [[2, 1], [1, 1]], kup: [2, 1, 'sol'] });
+    kartTahtasi(c, T, en - 111, 22, 34, ['J1r', '..c'], renk, {});
+  },
   kopru: function (c, T, en, boy, renk) {
     const b = 36, y = (boy - b) / 2;
     [0, 1].forEach(function (panel) {

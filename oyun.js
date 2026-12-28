@@ -6,6 +6,8 @@ const KARE_SURESI = 55;      // bir karelik yol
 const EN_KISA_KAYMA = 150;
 const EN_UZUN_KAYMA = 480;
 const EZILME_SURESI = 120;   // duvara konunca hafif yaylanma
+const UYARI_SURESI = 450;    // kapalı kapı, rüzgâr, kırık köprü tepkisi
+const ADIM_AGIRLIGI = { kay: 1, don: 1, zipla: 3, isin: 3 }; // kayma süresinde adımın payı
 const TUSLAR = {
   arrowright: 'sag', arrowleft: 'sol', arrowup: 'yukari', arrowdown: 'asagi',
   d: 'sag', a: 'sol', w: 'yukari', s: 'asagi'
@@ -29,12 +31,17 @@ let kareBoyu = 40;     // bir ızgara karesinin ekrandaki boyu
 let bakis = 'asagi';   // karenin gözleri bu yöne bakar
 let sonuc3 = null;     // bitiş panelinde gösterilen sonuç
 let patlama = null;    // küre alınınca kısa halka
+let uyari = null;      // kımıldatmayan basışta engelin kendi tepkisi
+let golge = false;     // efekt katmanında zıplama gölgesi duruyor mu
 let kiymiklar = [];    // kırılan köprünün savrulan parçaları
 let kupYuzu = {};      // yüzün olayları (yuz.js okur)
 let yavasKayma = 0;    // üst üste takılan kayma sayısı
 let gorunenHak = 0;    // ekranda görünen hamle hakkı: artınca "+1" uçar
 let dolumBitis = null; // sayaç dolunca kısa süre tam görünür
 let sayacMesaji = false; // boya sayacı bu bölümde anlatılıyor mu
+// Bu denemede kullanılanlar (başarımlar için).
+let deneme = { geriAldi: false, basaAldi: false, ipucu: false };
+let bekleyenBasarim = []; // henüz bildirilmemiş yeni başarımlar
 const kayit = kayitOku();
 
 // Bir haritayı tahtaya koyar (bölüm de alıştırma adımı da buradan geçer).
@@ -42,6 +49,7 @@ function tahtaAc(tanim, yeniMod) {
   mod = yeniMod;
   bolum = yeniMod === 'zor' ? zorBolumOku(zorTur, sira) : kureKoy(bolumOku(tanim.harita), tanim.kureler);
   hedef = tanim.enAz;
+  deneme = { geriAldi: false, basaAldi: false, ipucu: false };
   document.querySelector('#ekran-oyun').dataset.mod = mod;
   bastanBasla();
   boyutla();
@@ -122,6 +130,7 @@ function bastanBasla() {
   durum = durumOlustur(bolum);
   bakis = 'asagi';
   patlama = null;
+  uyari = null;
   gorunenHak = 0;
   kupYuzu = { girdi: performance.now() };
   $('bitisPaneli').hidden = true;
@@ -129,6 +138,9 @@ function bastanBasla() {
 }
 
 function yenidenBaslat() {
+  // Biten tahtayı tekrar oynamak yeni denemedir; yarıdayken Baştan sayılır.
+  if (kazandiMi(bolum, durum)) deneme = { geriAldi: false, basaAldi: false, ipucu: false };
+  else if (durum.hamle > 0) deneme.basaAldi = true;
   sonBurasi();
   bastanBasla();
   Ses.cal('bastan');
@@ -139,6 +151,7 @@ function geriAlHamle() {
   if (mod === 'zor') return; // meydan okumada geri alma yok
   animasyonuKes();
   if (!geriAl(durum)) { guncelle(); return; }
+  deneme.geriAldi = true;
   sonBurasi();
   patlama = null;
   kupYuzu = { girdi: performance.now() };
@@ -160,6 +173,7 @@ function animasyonuKes() {
   Ses.fanfarKes();
   Kutlama.iptal();
   kiymiklar = [];
+  uyari = null;
   titret(0);
   sayacTemizle();
   ipucuSil();
@@ -198,13 +212,14 @@ function oyna(yon) {
   dirilt();
   if (!hamleAlir()) return;
 
-  const eskiKonum = durum.konum;
+  const eskiKonum = durum.konum, eskiFaz = durum.hamle % 2;
   const eskiBoya = new Set(durum.boyali);
   const sonuc = hamleYap(bolum, durum, yon);
   if (!sonuc) {
     kupYuzu.engel = { t: performance.now(), yon: yon };
     bakis = yon;
     Ses.cal('engel');
+    engelTepkisi(yon);
     kupCizdir();
     if (mod === 'ogretici') Ogretici.engel();
     return;
@@ -221,6 +236,10 @@ function oyna(yon) {
     if (bekleyen.length) { Ses.cal('kure'); kupYuzu.kure = performance.now(); }
     const kirildi = !!(sonuc.kirilan && sonuc.kirilan.length);
     if (kirildi) Ses.cal('catir');
+    const duyulan = new Set();
+    sonuc.gecilen.forEach(function (no) { duyulan.add(kareSesi(no)); });
+    duyulan.forEach(mekanikSesi);
+    if (sonuc.adimlar) bakis = sonuc.adimlar[sonuc.adimlar.length - 1].yon;
     hamleBitti(sonuc.gecilen.length, kirildi);
     return;
   }
@@ -228,7 +247,17 @@ function oyna(yon) {
   // Sayaç bu kaymada dolacaksa "+1"in yolu şimdiden ölçülür: kayarken ölçüm yapılmaz.
   if (mod !== 'zor' && boyaHakki(durum.boyali.size) > boyaHakki(eskiBoya.size)) hakYolu();
   const basla = performance.now();
+  // Her adımın payı: zıplama ve ışınlanma düz kareden uzun sürer.
+  const birikim = [0];
+  for (let i = 0; i < sonuc.gecilen.length; i++) {
+    birikim.push(birikim[i] + (sonuc.adimlar ? ADIM_AGIRLIGI[sonuc.adimlar[i].tur] : 1));
+  }
   animasyon = {
+    adimlar: sonuc.adimlar || null,
+    birikim: birikim,
+    faz: eskiFaz,
+    varilan: 0,   // karenin ulaştığı son adım (mekanik sesleri)
+    ruzgarDuyuldu: false,
     bekleyen: bekleyen,
     kirilacak: (sonuc.kirilan || []).slice(),
     kirdi: !!(sonuc.kirilan && sonuc.kirilan.length),
@@ -236,7 +265,7 @@ function oyna(yon) {
     eskiBoya: eskiBoya,
     boya: new Set(eskiBoya), // o anda görünen boya; kare ilerledikçe büyür
     boyanan: 0,
-    sure: kaymaSuresi(sonuc.gecilen.length, KARE_SURESI, EN_KISA_KAYMA, EN_UZUN_KAYMA),
+    sure: kaymaSuresi(birikim[birikim.length - 1], KARE_SURESI, EN_KISA_KAYMA, EN_UZUN_KAYMA),
     basla: basla,
     ilerleme: 0,
     sesSirasi: 1,  // sesi henüz denetlenmemiş ilk kare
@@ -255,22 +284,33 @@ function canlandir(simdi) {
   const a = animasyon;
   const oran = Math.max(0, Math.min(1, (simdi - a.basla) / a.sure));
   const yumusak = Math.sin(oran * Math.PI / 2); // sona doğru yavaşlayarak konar
-  a.ilerleme = yumusak * (a.yol.length - 1); // kaç kare yol alındı
+  // Kaç adım yol alındı (ondalıklı): ağırlıklı yoldaki yerden.
+  const pay = yumusak * a.birikim[a.birikim.length - 1];
+  let n = 0;
+  while (n < a.birikim.length - 2 && pay >= a.birikim[n + 1]) n++;
+  a.ilerleme = n + (pay - a.birikim[n]) / (a.birikim[n + 1] - a.birikim[n]);
   if (a.once) { a.kareSayisi++; if (simdi - a.once > 25) a.takilan++; }
   if (a.once && a.yaziBekliyor) { a.yaziBekliyor = false; guncelle(); }
   a.once = simdi;
-  boyaSesi();
+  const adim = yolAdimi(a.adimlar, a.ilerleme, a.yol.length - 1);
+  if (a.adimlar) {
+    const yon = a.adimlar[Math.min(n, a.adimlar.length - 1)].yon;
+    bakis = yon;
+    kupYuzu.kayma.yon = yon;
+    adimSesleri(adim);
+  }
+  boyaSesi(adim);
   while (a.bekleyen.length && a.ilerleme >= a.bekleyen[0].i - 0.4) {
     kureAlindi(a.bekleyen.shift().no);
   }
   // Kare köprünün yarısından çıkınca arkasında kırılır.
-  while (a.kirilacak.length && Math.round(a.ilerleme) > a.kirilacak[0].i) kopruKirildi(a.kirilacak.shift().no);
+  while (a.kirilacak.length && adim > a.kirilacak[0].i) kopruKirildi(a.kirilacak.shift().no);
   if (oran < 1) {
     let yeni = false;
-    while (a.boyanan < Math.round(a.ilerleme)) { a.boya.add(a.yol[++a.boyanan]); yeni = true; }
+    while (a.boyanan < adim) { a.boya.add(a.yol[++a.boyanan]); yeni = true; }
     if (yeni) { gorunum.boya(a.boya, RENKLER[kayit.renk], kuruKume(), kirikKume()); sayacCiz(a.boya.size); }
     kupCizdir();
-    if (patlama || kiymiklar.length) efektCizdir();
+    if (patlama || kiymiklar.length || golge || kareYeri().golge !== undefined) efektCizdir();
     a.kimlik = requestAnimationFrame(canlandir);
     return;
   }
@@ -304,11 +344,49 @@ function kureAlindi(no) {
   Ses.cal('kure');
 }
 
+// Mekanik sesleri; ses.js'te henüz yoksa sessiz geçilir.
+function mekanikSesi(ad) {
+  if (ad && typeof EFEKTLER !== 'undefined' && EFEKTLER[ad]) Ses.cal(ad);
+}
+function kareSesi(no) {
+  const h = bolum.ozel && bolum.ozel[no];
+  if (!h) return null;
+  return h === 'S' ? 'kum' : h === 'H' ? 'bal' : h === 'J' ? 'jole' : AKINTI_YONU[h] ? 'akinti'
+    : RUZGAR_YONU[h] ? 'ruzgar' : h >= '1' && h <= '3' ? 'tunel' : null;
+}
+// Kare vardıkça: özel karenin sesi. Tünelden çıkışta ve ardışık rüzgârda yinelenmez.
+function adimSesleri(adim) {
+  const a = animasyon;
+  while (a.varilan < adim) {
+    const i = a.varilan++, ad = kareSesi(a.yol[i + 1]);
+    if (a.adimlar[i].tur === 'isin' || (ad === 'ruzgar' && a.ruzgarDuyuldu)) continue;
+    if (ad === 'ruzgar') a.ruzgarDuyuldu = true;
+    mekanikSesi(ad);
+  }
+}
+
+// Kapalı kapı, rüzgâra karşı ve kırık köprü: engelin kendisi de tepki verir.
+function engelTepkisi(yon) {
+  if (!bolum.ozel && !bolum.kopru) return;
+  const neden = engelNedeni(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali, durum.hamle % 2);
+  if (neden !== 'kapi' && neden !== 'ruzgar' && neden !== 'kopru') return;
+  mekanikSesi(neden);
+  if (azHareket.matches) return;
+  // Rüzgâr: üstünde durulan karedense o, değilse gidilmek istenen kare.
+  const burada = neden === 'ruzgar' && TERS_YON[RUZGAR_YONU[bolum.ozel[durum.konum]]] === yon;
+  uyari = {
+    no: burada ? durum.konum : komsuKare(bolum, durum.konum, yon),
+    tur: neden === 'ruzgar' ? 'ruzgar' : 'kapi', yon: yon, basla: performance.now(), oran: 0
+  };
+  efektCizdir();
+}
+
 // Kare yeni bir yeri boyadıkça "plip"; boyalı yerden geçerken ses çıkmaz.
-function boyaSesi() {
+function boyaSesi(adim) {
   let buKarede = 0;
-  while (animasyon.sesSirasi <= Math.round(animasyon.ilerleme)) {
-    if (!animasyon.eskiBoya.has(animasyon.yol[animasyon.sesSirasi])) {
+  while (animasyon.sesSirasi <= adim) {
+    const no = animasyon.yol[animasyon.sesSirasi];
+    if (!animasyon.eskiBoya.has(no) && animasyon.yol.indexOf(no) === animasyon.sesSirasi) {
       Ses.cal('plip', animasyon.yeniKare++, buKarede++ * 0.025);
     }
     animasyon.sesSirasi++;
@@ -319,6 +397,7 @@ function hamleBitti(uzunluk, kirildi) {
   dinlenmeBitis = performance.now() + DINLENME_SURESI;
   kupYuzu.kayma = null;
   kupYuzu.inis = { t: performance.now(), uzunluk: uzunluk };
+  if (bolum.kapi) mekanikSesi('kapi'); // kapılar yer değiştirir
   Ses.cal('inis');
   titret(kirildi ? [25, 30, 25] : 12);
   if (!azHareket.matches) {
@@ -353,6 +432,15 @@ function bitir(sessiz) {
     yildiz: yildiz, yeniRenk: mod === 'bolum' && yildiz === 3 && onceki < 3, hamle: durum.hamle, sinir: sinir,
     yeniGozlukler: acikGozlukler(kayit.yildiz, kayit.zor).filter(function (id) { return !eskiGozlukler.includes(id); })
   };
+  // Ödül karşılaştırmasından sonra: basarimOlay yıldızı da yazabilir.
+  const yeniBasarimlar = mod === 'ogretici' ? [] : basarimOlay(kayit, {
+    tur: 'bitis', mod: mod === 'zor' ? 'zor' : 'normal', sira: sira, hamle: durum.hamle, enAz: hedef, yildiz: yildiz,
+    geriAldi: deneme.geriAldi, basaAldi: deneme.basaAldi, ipucu: deneme.ipucu,
+    kureli: !!(bolum.kureler && bolum.kureler.length), yeniKare: durum.boyali.size
+  });
+  kayitYaz();
+  bekleyenBasarim = bekleyenBasarim.concat(yeniBasarimlar);
+  if (sessiz) basarimBildir();
   if (yildiz === 3 && !sessiz && !azHareket.matches) {
     // Üç vuruş, kutlamadaki yıldız anlarına denk gelir.
     titret([0, YILDIZ_ANLARI[0], 30, 350, 30, 350, 60]);
@@ -394,6 +482,7 @@ function paneliAc(odakla_, canli) {
   $('bitisPaneli').scrollTop = 0;
   if (odakla_) (sonuc3.yeniRenk ? $('kullanDugmesi') : $('sonrakiDugmesi')).focus({ preventScroll: true });
   hikayeBak(); // bölümün 10. leveli ilk bitince kapanış kartı panelin üstünde
+  basarimBildir();
 }
 
 // Panel yazıları ayrı durur: dil ya da renk değişince yeniden yazılır.
@@ -725,18 +814,14 @@ function esyaYerleri(s, dis, en, boy, W, H) {
   return yerler;
 }
 
-// Karenin o an ızgaradaki yeri (kayarken iki kare arasında).
+// Karenin o an ızgaradaki yeri (kayarken iki kare arasında; zıplarken yukarıda).
 function kareYeri() {
-  const yer = function (no) {
-    return { x: no % bolum.en, y: Math.floor(no / bolum.en) };
-  };
-  if (!animasyon) return yer(durum.konum);
-  const i = Math.min(Math.floor(animasyon.ilerleme), animasyon.yol.length - 2);
-  const kalan = animasyon.ilerleme - i;
-  const once = yer(animasyon.yol[i]);
-  const sonra = yer(animasyon.yol[i + 1]);
-  return { x: once.x + (sonra.x - once.x) * kalan, y: once.y + (sonra.y - once.y) * kalan };
+  if (!animasyon) return yolNoktasi(bolum.en, [durum.konum], null, 0);
+  return yolNoktasi(bolum.en, animasyon.yol, animasyon.adimlar, animasyon.ilerleme);
 }
+
+// Kapılar: kayma boyunca hamlenin başındaki faz görünür, kare durunca değişir.
+function gorunenFaz() { return animasyon ? animasyon.faz : durum.hamle % 2; }
 
 // Küre, kare üstünden geçene kadar tahtada görünür.
 function gorunenKureler() {
@@ -751,6 +836,7 @@ function tahtaHazirMi() { return gorunum.hazir() !== null && gorunum.hazir().bol
 function ciz(boya) {
   if (!tahtaHazirMi()) return;
   gorunum.boya(boya, RENKLER[kayit.renk], kuruKume(), kirikKume());
+  gorunum.kapi(gorunenFaz(), !azHareket.matches);
   efektCizdir();
   kupCizdir();
 }
@@ -766,10 +852,17 @@ function efektCizdir() {
   const savrulan = kiymiklar.filter(function (k) { return k.oran < 1; });
   const vardi = kiymiklar.length; // son parçalar da silinsin
   kiymiklar = savrulan;
+  if (uyari) {
+    uyari.oran = (simdi - uyari.basla) / UYARI_SURESI;
+    if (uyari.oran >= 1) uyari = null;
+  }
+  const yer = animasyon ? kareYeri() : null;
+  golge = !!(yer && yer.golge !== undefined);
   gorunum.efekt({
     kiymiklar: vardi ? savrulan : null,
     kureler: gorunenKureler(), zaman: azHareket.matches ? 0 : simdi,
-    yol: ipucu && ipucu.yol, patlama: azHareket.matches ? null : patlama
+    golge: golge ? { x: yer.x, y: yer.y, oran: yer.golge } : null, uyari: uyari,
+    yol: ipucu && ipucu.yol, adimlar: ipucu && ipucu.adimlar, patlama: azHareket.matches ? null : patlama
   });
 }
 
@@ -801,7 +894,7 @@ function kupCizdir() {
 function bostaCanlandir() {
   setTimeout(bostaCanlandir, 40);
   if (ekran !== 'oyun' || animasyon || azHareket.matches || document.hidden || !bolum) return;
-  if (patlama || ipucu || kiymiklar.length || gorunenKureler().length) efektCizdir();
+  if (patlama || uyari || ipucu || kiymiklar.length || gorunenKureler().length) efektCizdir();
 }
 
 // Yüz: küçük bir tuval; çoğu an görünüş aynı kalır ve hiç çizilmez.

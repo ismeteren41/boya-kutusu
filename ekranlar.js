@@ -1,6 +1,6 @@
 // Ekranlar: menü, bölüm seçimi, dolap, ayarlar ve aralarındaki geçiş.
 
-const EKRANLAR = ['menu', 'bolumler', 'leveller', 'zor', 'dolap', 'ayarlar', 'oyun'];
+const EKRANLAR = ['menu', 'bolumler', 'leveller', 'zor', 'dolap', 'ayarlar', 'basarimlar', 'oyun'];
 let ekran = 'menu';
 let yol = []; // "Geri" için: hangi ekranlardan geldik
 let acikYer = 0; // level ekranında gösterilen bölüm (0'dan)
@@ -19,6 +19,7 @@ function ekranAc(ad, geriDonus) {
   muzikYeri();
   odakla();
   if (ad === 'oyun') hikayeBak();
+  else basarimBildir(); // kutlama yarıda bırakıldıysa bildirim kaybolmasın
   if (ad === 'zor' && !kayit.zorGoruldu) { // ilk girişte kural bir kez anlatılır
     kayit.zorGoruldu = true;
     kayitYaz();
@@ -49,6 +50,7 @@ function odakla() {
   else if (ekran === 'zor') hedef = $('zorListesi').querySelector('button');
   else if (ekran === 'dolap') hedef = $(sekme + 'Listesi').querySelector('[aria-pressed="true"]') || $('karistirDugmesi');
   else if (ekran === 'ayarlar') hedef = $('muzikKaydirici');
+  else if (ekran === 'basarimlar') hedef = $('ekran-basarimlar').querySelector('[data-geri]');
   else hedef = $('bitisPaneli').hidden ? $('sahne') : $('sonrakiDugmesi');
   hedef.focus();
 }
@@ -92,7 +94,8 @@ function hikayeBak() {
   } else if (levelSirasi(sira) === 0 && !kayit.acilis[yer]) hikayeAc(yer, false);
   else {
     const y = TEMALAR[yer].yenilik;
-    if (y && !kayit.yenilik[y.id] && LEVELLER[sira].harita.join('').includes(y.harf)) yenilikAc(yer);
+    const harita = LEVELLER[sira].harita.join('');
+    if (y && !kayit.yenilik[y.id] && Array.from(y.harf).some(function (h) { return harita.includes(h); })) yenilikAc(yer);
   }
 }
 
@@ -136,6 +139,7 @@ function hikayeGizle() {
 function hikayeKapat() {
   if (hikayeAcik === null) return;
   const kart = hikayeAcik;
+  if (kart.kapanis && !kart.son && kart.yer === TEMALAR.length - 1) { sonSozAc(); return; }
   if (kart.yenilik) kayit.yenilik[kart.yenilik] = true;
   else kayit[kart.kapanis ? 'kapanis' : 'acilis'][kart.yer] = true;
   kayitYaz();
@@ -148,10 +152,16 @@ function hikayeKapat() {
   else hikayeBak();
 }
 
+// Hikâyenin sonu (100. level): son kapanış kartının ardından. Kapanış ancak bu da kapanınca görülmüş sayılır.
+function sonSozAc() {
+  kartGoster({ yer: TEMALAR.length - 1, kapanis: true, son: true }, metin('yer' + TEMALAR.length), '', metin('hikayeSon'), 'anladim');
+  kartAcildi = performance.now();
+}
+
 // Düğme ya da ekranın herhangi bir yeri.
 $('hikaye').addEventListener('click', function () {
   // Çift dokunuş iki kartı birden kapatmasın.
-  if (hikayeAcik && hikayeAcik.yenilik && performance.now() - kartAcildi < 350) return;
+  if (hikayeAcik && (hikayeAcik.yenilik || hikayeAcik.son) && performance.now() - kartAcildi < 350) return;
   Ses.cal('tik');
   hikayeKapat();
 });
@@ -196,7 +206,12 @@ function damla(renk) {
   return '<span class="ornek" style="--renk:' + renk + '"></span>';
 }
 
-function renkAdi(no) { return metin('renk' + no); }
+// İlk 20 boyanın kendi adı var; sonrakiler yeriyle anılır: "Çöl 3".
+function renkAdi(no) {
+  if (no <= 20) return metin('renk' + no);
+  const y = renkYeri(no);
+  return metin('yer' + (y.yer + 1)) + ' ' + y.sira;
+}
 
 // Bölümün küçük teneke kutusu: gerçek haritası; bitmişse oyuncunun rengine boyalı.
 function kutuBoyu() { return window.innerHeight > 700 ? (window.innerWidth > 900 ? 118 : 90) : 68; }
@@ -218,6 +233,7 @@ function kucukHarita(tuval_, bolum_, boyali, tema) {
     if (BOYA_DESENI) desenCiz(c, kareler, b, null);
   }
   c.drawImage(hazir.ust, 0, 0, hazir.en, hazir.boy);
+  kapilariCiz(c, hazir, 0);
   if (!boyali) { // henüz boyanmamış: başlangıç noktası
     daire(c, (bolum_.baslangic % bolum_.en + 0.5) * b, (Math.floor(bolum_.baslangic / bolum_.en) + 0.5) * b, b * 0.28, GORUNUM.murekkep);
   }
@@ -410,14 +426,20 @@ function soyle(id, yazi) {
 }
 
 // Meydan okuma ekranı: her tür bir başlık, kuralı ve bölüm kutuları.
+function zorAcik(tur, i) { return bolumAcik(kayit.zor[tur.id], i, tur.bolumler.length); }
 function zorCiz() {
+  $('zorMesaji').textContent = '';
   const liste = $('zorListesi');
   if (!liste.children.length) {
     ZOR_TURLERI.forEach(function (tur) {
       const grup = document.createElement('section');
       grup.innerHTML = '<h3></h3><p class="ipucu"></p><div class="secici"></div>';
       tur.bolumler.forEach(function (_, i) {
-        grup.lastChild.appendChild(bolumKutusu(function () { zorAc(tur, i); ekranAc('oyun'); }));
+        grup.lastChild.appendChild(bolumKutusu(function () {
+          if (zorAcik(tur, i)) { zorAc(tur, i); ekranAc('oyun'); return; }
+          Ses.cal('engel');
+          soyle('zorMesaji', metin('kilitOnce', { n: acikBolumSayisi(kayit.zor[tur.id], tur.bolumler.length) }));
+        }));
       });
       liste.appendChild(grup);
     });
@@ -429,7 +451,15 @@ function zorCiz() {
     Array.from(grup.children[2].children).forEach(function (dugme, i) {
       const yildiz = kayit.zor[tur.id][i] || 0;
       const g = GOZLUKLER.find(function (g) { return g.zor === tur.id && g.bolum === i + 1; });
+      const kilitli = !zorAcik(tur, i);
       const bekleyen = g && !gozlukKazanildi(g, kayit.yildiz, kayit.zor) ? g : null;
+      dugme.classList.toggle('kilitli', kilitli);
+      dugme.setAttribute('aria-disabled', kilitli);
+      if (kilitli) {
+        kutuDoldur(dugme, i, null, 0, null, null, true);
+        dugme.setAttribute('aria-label', metin(tur.ad) + ', ' + metin('bolumEtiket', { n: i + 1 }) + ', ' + metin('kilitli'));
+        return;
+      }
       kutuDoldur(dugme, i, zorBolumOku(tur, i), yildiz, bekleyen);
       const parcalar = [metin(tur.ad), metin('bolumEtiket', { n: i + 1 })];
       if (yildiz) parcalar.push(metin('bolumYildiz', { n: yildiz }));
@@ -501,6 +531,20 @@ function dolapCiz() {
   onizlemeCiz();
 }
 
+// Teneke resimleri yalnız görünür olan (ve yakınındaki) raflarda kurulur: 101 boya telefonda hızlı kalsın.
+const tenekeGozcusu = window.IntersectionObserver ? new IntersectionObserver(function (olaylar) {
+  olaylar.forEach(function (o) {
+    o.target.gorunur = o.isIntersecting;
+    if (o.isIntersecting) tenekeDoldur(o.target);
+  });
+}, { rootMargin: '250px 0px' }) : null;
+
+function tenekeDoldur(dugme) {
+  if (dugme.cizilen === dugme.istenen) return;
+  dugme.cizilen = dugme.istenen;
+  dugme.firstChild.innerHTML = dugme.istenen;
+}
+
 // Raf bölüm bölüm: her bölümün adı altında o bölümün boyaları (baştaki boya Liman'ın başında).
 function renkleriCiz() {
   const liste = $('renkListesi');
@@ -509,8 +553,10 @@ function renkleriCiz() {
       if (i === 0 || levelSirasi(i - 1) === 0 && i > 1) liste.appendChild(document.createElement('h3'));
       const dugme = document.createElement('button');
       dugme.type = 'button';
+      dugme.innerHTML = '<span class="tenekeYeri"></span><b></b><span class="gizli"></span>';
       dugme.addEventListener('click', function () { renkSec(i, dugme); });
       liste.appendChild(dugme);
+      if (tenekeGozcusu) tenekeGozcusu.observe(dugme);
     });
   }
   const acik = acikRenkler(kayit.yildiz);
@@ -519,7 +565,10 @@ function renkleriCiz() {
     const var_ = acik.includes(i), secili = kayit.renk === i;
     const alt = !var_ ? metin('kilitli') + '. ' + levelKosulu('kilitNasil', i - 1)
       : metin(secili ? 'secili' : 'sec');
-    dugme.innerHTML = teneke(i ? levelSirasi(i - 1) + 1 : 0, var_, i % 3) + '<b>' + renkAdi(i) + '</b><span class="gizli">' + alt + '</span>';
+    dugme.istenen = teneke(i ? levelSirasi(i - 1) + 1 : 0, var_, i % 3);
+    if (dugme.gorunur || !tenekeGozcusu) tenekeDoldur(dugme);
+    yaz(dugme.children[1], renkAdi(i));
+    yaz(dugme.children[2], alt);
     dugme.style.setProperty('--renk', RENKLER[i]);
     dugme.classList.toggle('kilitli', !var_);
     dugme.setAttribute('aria-pressed', secili);
@@ -604,6 +653,157 @@ function renkUygula() {
   const t = document.createElement('canvas');
   portreCiz(t, 36, yuzHesapla({ girdi: 0 }, 0, true));
   document.documentElement.style.setProperty('--kup', 'url(' + t.toDataURL() + ')');
+}
+
+// ---- Başarımlar: damga defteri ve kısa bildirim. ----
+
+// Damganın içindeki resim (100 birimlik karede). Yerlerinki temalar.js'teki eşyalardır.
+const DAMGA_CIZIMLERI = {
+  firca: function (p) {
+    p.cokgen([[62, 8], [92, 38], [58, 72], [28, 42]], '#c98a4b');
+    p.cokgen([[28, 42], [58, 72], [48, 82], [18, 52]], '#c9d2d0');
+    p.yol(function (c) { c.moveTo(18, 52); c.lineTo(48, 82); c.quadraticCurveTo(30, 100, 6, 94); c.quadraticCurveTo(16, 82, 8, 72); c.closePath(); }, '#d62f3a');
+  },
+  temiz: function (p) { // parlayan işaret
+    p.cokgen([[10, 54], [24, 40], [40, 56], [78, 18], [92, 32], [40, 84]], '#4f9a4a');
+    p.cokgen([[24, 8], [29, 18], [40, 22], [29, 27], [24, 38], [19, 27], [8, 22], [19, 18]], '#f0b43c');
+  },
+  kure: function (p) {
+    p.daire(50, 50, 40, '#f0b43c');
+    p.yol(function (c) { c.moveTo(20, 50); c.quadraticCurveTo(50, 22, 80, 50); c.quadraticCurveTo(50, 78, 20, 50); }, '#17231f');
+    p.daire(50, 50, 8, '#f0b43c');
+  },
+  hedef: function (p) {
+    p.daire(50, 50, 42, '#e9e7da');
+    p.daire(50, 50, 29, '#d62f3a');
+    p.daire(50, 50, 16, '#e9e7da');
+    p.daire(50, 50, 6, '#d62f3a');
+  },
+  yildiz: function (p) { p.yildiz(50, 52, 46, '#f0b43c'); },
+  tac: function (p) {
+    p.cokgen([[10, 26], [32, 48], [50, 14], [68, 48], [90, 26], [82, 74], [18, 74]], '#f0b43c');
+    p.cokgen([[18, 74], [82, 74], [80, 88], [20, 88]], '#c98a1f');
+  },
+  kilit: function (p) {
+    p.yol(function (c) { c.moveTo(28, 48); c.lineTo(28, 34); c.arc(50, 34, 22, Math.PI, 0); c.lineTo(72, 48); c.lineTo(60, 48); c.lineTo(60, 34); c.arc(50, 34, 10, 0, Math.PI, true); c.lineTo(40, 48); c.closePath(); }, '#c9d2d0');
+    p.cokgen([[18, 46], [82, 46], [80, 90], [20, 90]], '#f0b43c');
+    p.cokgen([[45, 58], [55, 58], [57, 78], [43, 78]], '#17231f');
+  },
+  kupa: function (p) {
+    p.yol(function (c) { c.arc(22, 30, 15, 0, Math.PI * 2); c.moveTo(93, 30); c.arc(78, 30, 15, 0, Math.PI * 2); }, '#c98a1f');
+    p.yol(function (c) { c.moveTo(22, 10); c.lineTo(78, 10); c.quadraticCurveTo(78, 60, 50, 62); c.quadraticCurveTo(22, 60, 22, 10); }, '#f0b43c');
+    p.cokgen([[43, 60], [57, 60], [59, 76], [41, 76]], '#c98a1f');
+    p.cokgen([[28, 76], [72, 76], [76, 92], [24, 92]], '#8a5a2e');
+  },
+  kova: function (p) {
+    p.yol(function (c) { c.moveTo(20, 34); c.quadraticCurveTo(50, -12, 80, 34); c.lineTo(73, 36); c.quadraticCurveTo(50, 2, 27, 36); c.closePath(); }, '#c9d2d0');
+    p.cokgen([[16, 34], [84, 34], [74, 90], [26, 90]], '#9fb0ac');
+    p.yol(function (c) { c.moveTo(16, 30); c.lineTo(84, 30); c.lineTo(82, 44); c.quadraticCurveTo(72, 40, 70, 58); c.quadraticCurveTo(62, 66, 60, 46); c.quadraticCurveTo(40, 40, 18, 44); c.closePath(); }, '#1565c0');
+  }
+};
+
+function damgaSimgesi(c, ad, x, y, boyu) {
+  if (!DAMGA_CIZIMLERI[ad]) { esyaCiz(c, ad, x, y, boyu); return; }
+  c.save();
+  c.translate(x, y);
+  c.scale(boyu / 100, boyu / 100);
+  c.lineJoin = c.lineCap = 'round';
+  const boya = function (dolgu) {
+    c.fillStyle = dolgu;
+    c.fill();
+    c.strokeStyle = GORUNUM.murekkep;
+    c.lineWidth = 5;
+    c.stroke();
+  };
+  const p = {
+    yol: function (yol, dolgu) { c.beginPath(); yol(c); boya(dolgu); },
+    cokgen: function (n, dolgu) {
+      p.yol(function () { n.forEach(function (k, i) { c[i ? 'lineTo' : 'moveTo'](k[0], k[1]); }); c.closePath(); }, dolgu);
+    },
+    daire: function (dx, dy, r, dolgu) { p.yol(function () { c.arc(dx, dy, r, 0, Math.PI * 2); }, dolgu); },
+    yildiz: function (dx, dy, r, dolgu) {
+      p.yol(function () {
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + i * Math.PI / 5, u = i % 2 ? r * 0.46 : r;
+          c[i ? 'lineTo' : 'moveTo'](dx + Math.cos(a) * u, dy + Math.sin(a) * u);
+        }
+        c.closePath();
+      }, dolgu);
+    }
+  };
+  DAMGA_CIZIMLERI[ad](p);
+  c.restore();
+}
+
+// Damga: açıksa dişli kenarlı dolu pul, değilse kesik çizgili boş yer ve soluk resim.
+function damgaCiz(tuval_, simge, acik, b) {
+  const c = tuvalKur(tuval_, b, b, 0), m = b / 2;
+  c.clearRect(0, 0, b, b);
+  c.beginPath();
+  if (acik) {
+    for (let i = 0; i <= 32; i++) {
+      const a = i * Math.PI / 16, r = i % 2 ? m * 0.9 : m * 0.99;
+      c[i ? 'lineTo' : 'moveTo'](m + Math.cos(a) * r, m + Math.sin(a) * r);
+    }
+    c.fillStyle = '#d9c49a';
+    c.fill();
+    c.beginPath();
+    c.arc(m, m, m * 0.76, 0, Math.PI * 2);
+    c.strokeStyle = '#a8322c';
+    c.lineWidth = b * 0.045;
+    c.stroke();
+  } else {
+    c.arc(m, m, m * 0.9, 0, Math.PI * 2);
+    c.setLineDash([b * 0.07, b * 0.07]);
+    c.strokeStyle = 'rgba(23,35,31,0.45)';
+    c.lineWidth = Math.max(1.2, b * 0.028);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  c.globalAlpha = acik ? 1 : 0.28;
+  damgaSimgesi(c, simge, b * 0.23, b * 0.23, b * 0.54);
+  c.globalAlpha = 1;
+}
+
+function basarimlariCiz() {
+  const liste = $('basarimListesi');
+  const hallar = basarimDurumu(kayit);
+  if (!liste.children.length) {
+    hallar.forEach(function () {
+      const li = document.createElement('li');
+      li.innerHTML = '<canvas aria-hidden="true"></canvas><div><b></b><p></p></div><span></span>';
+      liste.appendChild(li);
+    });
+  }
+  hallar.forEach(function (a, i) {
+    const li = liste.children[i];
+    li.classList.toggle('acik', a.acik);
+    const anahtar = [a.acik, pikselOrani()].join();
+    if (li.firstChild.dataset.cizim !== anahtar) {
+      damgaCiz(li.firstChild, a.simge, a.acik, 58);
+      li.firstChild.dataset.cizim = anahtar;
+    }
+    yaz(li.querySelector('b'), metin('basarim_' + a.id));
+    yaz(li.querySelector('p'), metin('basarimKosul_' + a.id));
+    yaz(li.lastChild, a.acik ? '✓' : a.deger + '/' + a.hedef);
+  });
+  yaz($('basarimSayisi'), metin('basarimSayi', { n: hallar.filter(function (a) { return a.acik; }).length, toplam: hallar.length }));
+}
+
+let bildirimSuresi = null;
+// Oyunu bölmez: üstte kısa süre durur, dokunuşu geçirir.
+function basarimBildir() {
+  if (!bekleyenBasarim.length) return;
+  const idler = bekleyenBasarim;
+  bekleyenBasarim = [];
+  const kutu = $('basarimBildirimi'), a = BASARIMLAR.find(function (a) { return a.id === idler[0]; });
+  damgaCiz(kutu.querySelector('canvas'), a.simge, true, 44);
+  kutu.querySelector('small').textContent = metin('yeniBasarim');
+  kutu.querySelector('b').textContent = metin('basarim_' + a.id) + (idler.length > 1 ? ' +' + (idler.length - 1) : '');
+  kutu.hidden = false;
+  mekanikSesi('basarim');
+  clearTimeout(bildirimSuresi);
+  bildirimSuresi = setTimeout(function () { kutu.hidden = true; }, 3400);
 }
 
 // ---- Soru kartı: sıfırlama onayı ve ilk kural anlatımı. ----
@@ -743,6 +943,11 @@ function ekranYenile() {
   if (ekran === 'leveller') seciciCiz();
   if (ekran === 'zor') zorCiz();
   if (ekran === 'dolap') dolapCiz();
+  if (ekran === 'basarimlar') basarimlariCiz();
+  if (ekran === 'menu') {
+    const hallar = basarimDurumu(kayit);
+    $('basarimSayaci').textContent = hallar.filter(function (a) { return a.acik; }).length + '/' + hallar.length;
+  }
   desenGoster();
   if (ekran === 'menu') vitrinAc();
   sesGoster();
@@ -819,17 +1024,18 @@ function vitrinAc() {
     let kare = { x: yer % b.en, y: Math.floor(yer / b.en) };
     let bakis_ = adim ? vitrin.hamleler[adim - 1].yon : 'asagi';
     const h = vitrin.hamleler[adim];
+    const faz = adim % 2; // kapılı haritada gezinti de sırayla açıp kapatır
     const olay = { girdi: simdi, bak: YONLER[bakis_] };
     if (h && ara > 0) {
       const i = ara * (h.yol.length - 1);
-      for (let n = 0; n <= Math.round(i); n++) boya.add(h.yol[n]);
-      const yon = YONLER[h.yon];
-      kare = { x: kare.x + yon.x * i, y: kare.y + yon.y * i };
-      bakis_ = h.yon;
-      olay.kayma = { yon: h.yon, uzunluk: h.yol.length - 1 };
+      for (let n = 0; n <= yolAdimi(h.adimlar, i, h.yol.length - 1); n++) boya.add(h.yol[n]);
+      kare = yolNoktasi(b.en, h.yol, h.adimlar, i);
+      bakis_ = h.adimlar ? h.adimlar[Math.min(Math.floor(i), h.adimlar.length - 1)].yon : h.yon;
+      olay.kayma = { yon: bakis_, uzunluk: h.yol.length - 1 };
     }
     // Kare köprüden çıkınca menüde de köprü kırılır.
     g.boya(boya, renk, null, kirikKopruler(b, boya, Math.round(kare.y) * b.en + Math.round(kare.x)));
+    g.kapi(faz, !azHareket.matches);
     g.kup(kare, { renk: renk, bakis: bakis_, yuz: yuzHesapla(olay, simdi, azHareket.matches) });
   };
 

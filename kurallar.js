@@ -8,21 +8,38 @@ const YONLER = {
   asagi: { x: 0, y: 1 }
 };
 
-// Yazı haritasını ('#' duvar, '.' zemin, 'B' başlangıç, 'K' kütük köprü) bölüme çevirir.
+const TERS_YON = { sag: 'sol', sol: 'sag', yukari: 'asagi', asagi: 'yukari' };
+const YON_NO = { sag: 0, sol: 1, yukari: 2, asagi: 3 };
+
+// ---- Özel kareler (hepsi zemindir, boyanır). ----
+// S kum: durdurur. H bal: durdurur, baldan yalnız bir kare çıkılır. J jöle: bir kareyi atlatır.
+// ^ v < > akıntı: yönü çevirir. u d l r rüzgâr: tersine girilmez ve çıkılmaz.
+// a / c ışıklı kapı: 'a' faz 0'da, 'c' faz 1'de açık (faz = hamle sayısı % 2). 1 2 3 tünel çiftleri.
+const AKINTI_YONU = { '^': 'yukari', v: 'asagi', '<': 'sol', '>': 'sag' };
+const RUZGAR_YONU = { u: 'yukari', d: 'asagi', l: 'sol', r: 'sag' };
+const OZEL_HARFLER = 'SacH^v<>J123udlr';
+
+// Yazı haritasını ('#' duvar, '.' zemin, 'B' başlangıç, 'K' kütük köprü ve özel kareler) bölüme çevirir.
 function bolumOku(harita) {
   const boy = harita.length;
   const en = boy ? harita[0].length : 0;
   const duvar = [];
   const zemin = [];
   const kopruler = [];
-  let baslangic = -1;
+  const ozel = [];
+  const tuneller = {};
+  let baslangic = -1, ozelVar = false, kapiVar = false;
 
   harita.forEach(function (satir) {
     if (satir.length !== en) throw new Error('Satır uzunlukları farklı');
     for (const harf of satir) {
-      if (!'#.BK'.includes(harf)) throw new Error('Bilinmeyen harf: ' + harf);
+      if (!'#.BK'.includes(harf) && !OZEL_HARFLER.includes(harf)) throw new Error('Bilinmeyen harf: ' + harf);
       const no = duvar.length;
       duvar.push(harf === '#');
+      ozel.push(OZEL_HARFLER.includes(harf) ? harf : null);
+      if (OZEL_HARFLER.includes(harf)) ozelVar = true;
+      if (harf === 'a' || harf === 'c') kapiVar = true;
+      if (harf >= '1' && harf <= '3') (tuneller[harf] = tuneller[harf] || []).push(no);
       if (harf !== '#') zemin.push(no);
       if (harf === 'K') kopruler.push(no);
       if (harf === 'B') {
@@ -37,6 +54,17 @@ function bolumOku(harita) {
     bolum.kopruler = kopruler;
     bolum.kopru = duvar.map(function (_, no) { return kopruler.includes(no); });
   }
+  if (ozelVar) { // mekaniksiz haritada da öyle
+    bolum.ozel = ozel;
+    bolum.tunel = {};
+    Object.keys(tuneller).forEach(function (rakam) {
+      const c = tuneller[rakam];
+      if (c.length !== 2) throw new Error('Tünel ' + rakam + ' tam iki kez olmalı');
+      bolum.tunel[c[0]] = c[1];
+      bolum.tunel[c[1]] = c[0];
+    });
+    if (kapiVar) bolum.kapi = true;
+  }
   return bolum;
 }
 
@@ -47,26 +75,81 @@ function kirikKopruler(bolum, boyali, konum) {
   return new Set(bolum.kopruler.filter(function (no) { return no !== konum && boyali.has(no); }));
 }
 
-// Kareyi duvara çarpana kadar kaydırır. Geçilen kareleri sırayla verir.
-// kapali: kurumuş boya (meydan okuma); o kareler de duvar sayılır.
-// boyali: köprülü haritada şimdiki boya; boyalı köprü (kare üstünde değilken) kırıktır.
-// Kayma düz gider, kendi karesine dönmez: yoldaki her boyalı köprü kırıktır.
-function kaydir(bolum, konum, yon, kapali, boyali) {
-  const adim = YONLER[yon];
-  let x = konum % bolum.en;
-  let y = Math.floor(konum / bolum.en);
-  const gecilen = [];
-  while (true) {
-    x += adim.x;
-    y += adim.y;
-    if (x < 0 || y < 0 || x >= bolum.en || y >= bolum.boy) break;
-    const no = y * bolum.en + x;
-    if (bolum.duvar[no] || (kapali && kapali.has(no))) break;
-    if (boyali && bolum.kopru && bolum.kopru[no] && boyali.has(no)) break;
-    gecilen.push(no);
+function kapiAcikMi(harf, faz) { return harf === 'a' ? !faz : harf === 'c' ? !!faz : true; }
+
+// Komşu kare; harita dışıysa -1.
+function komsuKare(bolum, no, yon) {
+  if (no < 0) return -1;
+  const x = no % bolum.en + YONLER[yon].x, y = Math.floor(no / bolum.en) + YONLER[yon].y;
+  return x < 0 || y < 0 || x >= bolum.en || y >= bolum.boy ? -1 : y * bolum.en + x;
+}
+
+// cur'dan no'ya yon ile girmeyi ne engelliyor: 'duvar', 'kuru', 'ruzgar', 'kapi', 'kopru' ya da null.
+// konum, gecilen: bu hamlede ayrılınan köprü de kırıktır.
+function girisEngeli(bolum, cur, no, yon, kapali, boyali, faz, konum, gecilen) {
+  if (no < 0 || bolum.duvar[no]) return 'duvar';
+  if (kapali && kapali.has(no)) return 'kuru';
+  const o = bolum.ozel;
+  if (o) {
+    if (RUZGAR_YONU[o[cur]] === TERS_YON[yon] || RUZGAR_YONU[o[no]] === TERS_YON[yon]) return 'ruzgar';
+    if (!kapiAcikMi(o[no], faz)) return 'kapi';
   }
-  const durak = gecilen.length ? gecilen[gecilen.length - 1] : konum;
-  return { gecilen: gecilen, durak: durak };
+  if (bolum.kopru && bolum.kopru[no] &&
+      (no === konum || gecilen.includes(no) || (boyali && boyali.has(no)))) return 'kopru';
+  return null;
+}
+
+// Kare hiç kımıldamıyorsa nedeni (ekranın tepkisi için).
+function engelNedeni(bolum, konum, yon, kapali, boyali, faz) {
+  return girisEngeli(bolum, konum, komsuKare(bolum, konum, yon), yon, kapali, boyali, faz, konum, []);
+}
+
+// Hareketin tek yürütücüsü. Geçilen (boyanan) kareleri sırayla verir.
+// kapali: kurumuş boya (meydan okuma); o kareler de duvar sayılır.
+// boyali: köprülü haritada şimdiki boya. faz: kapılı haritada hamle sayısı % 2.
+// Özel kareli haritada ayrıca adimlar: her kare için { tur: 'kay'|'don'|'zipla'|'isin', yon }.
+// Köprü ya da kapı yolu yalnız baştan kesebilir: kırık köprüde sonuç, sağlam yolun bir ön parçasıdır.
+function kaydir(bolum, konum, yon, kapali, boyali, faz) {
+  const o = bolum.ozel;
+  const gecilen = [], adimlar = o ? [] : null;
+  const yapiskan = o && o[konum] === 'H';
+  const gorulen = o ? new Set() : null; // (kare, yön): sonsuz döngüde kare orada durur
+  let cur = konum, d = yon;
+  const ekle = function (no, tur) {
+    gecilen.push(no);
+    if (!adimlar) return;
+    const once = adimlar.length ? adimlar[adimlar.length - 1].yon : yon;
+    adimlar.push({ tur: tur || (once === d ? 'kay' : 'don'), yon: d });
+  };
+  let dur = false;
+  while (!dur) {
+    const no = komsuKare(bolum, cur, d);
+    if (girisEngeli(bolum, cur, no, d, kapali, boyali, faz, konum, gecilen)) break;
+    ekle(no);
+    cur = no;
+    if (!o) continue;
+    if (yapiskan) break; // baldan çıkış bir karedir; varılan karenin etkisi çalışmaz
+    while (true) { // girilen karenin etkisi
+      const ad = cur * 4 + YON_NO[d], harf = o[cur];
+      if (gorulen.has(ad) || harf === 'S' || harf === 'H') { dur = true; break; }
+      gorulen.add(ad);
+      if (AKINTI_YONU[harf]) d = AKINTI_YONU[harf];
+      else if (harf === 'J') {
+        const son = komsuKare(bolum, komsuKare(bolum, cur, d), d); // aradaki kareye dokunulmaz
+        if (girisEngeli(bolum, cur, son, d, kapali, boyali, faz, konum, gecilen)) { dur = true; break; }
+        ekle(son, 'zipla');
+        cur = son;
+        continue;
+      } else if (bolum.tunel[cur] !== undefined) {
+        cur = bolum.tunel[cur];
+        ekle(cur, 'isin');
+      }
+      break;
+    }
+  }
+  const sonuc = { gecilen: gecilen, durak: gecilen.length ? cur : konum };
+  if (adimlar) sonuc.adimlar = adimlar;
+  return sonuc;
 }
 
 function durumOlustur(bolum) {
@@ -82,7 +165,7 @@ function durumOlustur(bolum) {
 
 // Hamleyi uygular. Kare kımıldamıyorsa null döner ve hamle sayılmaz.
 function hamleYap(bolum, durum, yon) {
-  const sonuc = kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali);
+  const sonuc = kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali, durum.hamle % 2);
   if (sonuc.gecilen.length === 0) return null;
   if (bolum.kopru) { // bu hamlede ayrılınan (kırılan) köprüler; i: yoldaki sırası, 0 kalkılan kare
     sonuc.kirilan = [];
@@ -92,8 +175,8 @@ function hamleYap(bolum, durum, yon) {
   }
   durum.gecmis.push({ konum: durum.konum, boyali: new Set(durum.boyali), kureSayisi: durum.kureler.length });
   // Kürenin üstünden geçmek yeter; durmak gerekmez.
-  sonuc.aldigi = sonuc.gecilen.filter(function (no) {
-    return (bolum.kureler || []).includes(no) && !durum.kureler.includes(no);
+  sonuc.aldigi = sonuc.gecilen.filter(function (no, i) { // yol aynı kareden iki kez geçebilir
+    return (bolum.kureler || []).includes(no) && !durum.kureler.includes(no) && sonuc.gecilen.indexOf(no) === i;
   });
   durum.kureler = durum.kureler.concat(sonuc.aldigi);
   sonuc.gecilen.forEach(function (no) { durum.boyali.add(no); });
@@ -105,7 +188,7 @@ function hamleYap(bolum, durum, yon) {
 // Gidilecek bir yön kaldı mı? (Kurumuş boyada kare sıkışabilir.)
 function hareketVar(bolum, durum) {
   return Object.keys(YONLER).some(function (yon) {
-    return kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali).gecilen.length > 0;
+    return kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali, durum.hamle % 2).gecilen.length > 0;
   });
 }
 
@@ -202,16 +285,14 @@ function tohumlu(tohum) {
   };
 }
 
-const TERS_YON = { sag: 'sol', sol: 'sag', yukari: 'asagi', asagi: 'yukari' };
-
 // En çok 6-10 hamle: hemen geri dönmez, bölümü bitirmez, bitmeye bir hamle de bırakmaz.
 // Küçük haritada bu kadar yol yoksa daha kısa kalır. Ucuz: arama yapmaz.
 function gezinti(bolum, tohum) {
   const rastgele = tohumlu(tohum), istenen = 6 + Math.floor(rastgele() * 5);
   const yonler = Object.keys(YONLER);
-  const tehlikeli = function (konum, boya) {
+  const tehlikeli = function (konum, boya, faz) {
     return boya.size >= bolum.zemin.length || yonler.some(function (y) {
-      const g = kaydir(bolum, konum, y, null, boya).gecilen;
+      const g = kaydir(bolum, konum, y, null, boya, faz).gecilen;
       return new Set([...boya, ...g]).size >= bolum.zemin.length;
     });
   };
@@ -220,15 +301,23 @@ function gezinti(bolum, tohum) {
     let konum = bolum.baslangic, onceki = null;
     const boya = new Set([konum]), yol = [];
     while (yol.length < istenen) {
-      const adaylar = yonler.filter(function (y) { return y !== TERS_YON[onceki]; }).map(function (y) {
-        const s = kaydir(bolum, konum, y, null, boya);
-        return { yon: y, s: s, boya: new Set([...boya, ...s.gecilen]) };
-      }).filter(function (a) { return a.s.gecilen.length && !tehlikeli(a.s.durak, a.boya); });
+      const faz = yol.length % 2;
+      const adimlari = function (liste) {
+        return liste.map(function (y) {
+          const s = kaydir(bolum, konum, y, null, boya, faz);
+          return { yon: y, s: s, boya: new Set([...boya, ...s.gecilen]) };
+        }).filter(function (a) { return a.s.gecilen.length && !tehlikeli(a.s.durak, a.boya, 1 - faz); });
+      };
+      let adaylar = adimlari(yonler.filter(function (y) { return y !== TERS_YON[onceki]; }));
+      // Özel karelerde tek çıkış geri dönmek olabilir (kum, bal); yoksa gezinti bir hamlede biter.
+      if (!adaylar.length && bolum.ozel && onceki) adaylar = adimlari([TERS_YON[onceki]]);
       if (!adaylar.length) break;
       const yeni = adaylar.filter(function (a) { return a.boya.size > boya.size; });
       const liste = yeni.length && rastgele() < 0.85 ? yeni : adaylar;
       const secim = liste[Math.floor(rastgele() * liste.length)];
-      yol.push({ yon: secim.yon, yol: [konum].concat(secim.s.gecilen) });
+      const hamle = { yon: secim.yon, yol: [konum].concat(secim.s.gecilen) };
+      if (secim.s.adimlar) hamle.adimlar = secim.s.adimlar;
+      yol.push(hamle);
       secim.s.gecilen.forEach(function (no) { boya.add(no); });
       konum = secim.s.durak;
       onceki = secim.yon;
@@ -248,38 +337,46 @@ function hamleKilitli(kayiyor, simdi, dinlenmeBitis) {
   return kayiyor || simdi < dinlenmeBitis;
 }
 
-// Başlangıçtan gidilebilen her durak için dört yöndeki hamleleri çıkarır.
+// Kapılı haritada arama düğümü (kare, faz) çiftidir: faz 1 için kare numarasına tahtanın
+// boyu eklenir. Kapısız haritada düğüm kare numarasının kendisidir.
+function dugumNo(bolum, konum, faz) { return bolum.kapi && faz ? konum + bolum.duvar.length : konum; }
+function dugumKaresi(bolum, dugum) { return dugum % bolum.duvar.length; }
+function dugumFazi(bolum, dugum) { return dugum >= bolum.duvar.length ? 1 : 0; }
+
+// Başlangıçtan (ve verilirse ek düğümden) gidilebilen her durak için dört yöndeki hamleleri çıkarır.
 // "maske": geçilen karelerin bit olarak yazılmışı (BigInt, 64'ten fazla kareye yetsin diye).
 // Köprülü hamlede "kesik": yoldaki her köprü için, o köprü kırıksa hamlenin kısalmış hali.
-function durakHaritasi(bolum) {
+function durakHaritasi(bolum, ek) {
   const bit = new Map();
   bolum.zemin.forEach(function (no, sira) { bit.set(no, 1n << BigInt(sira)); });
 
   const duraklar = new Map();
-  const sirada = [bolum.baslangic];
+  const sirada = ek === undefined ? [bolum.baslangic] : [ek, bolum.baslangic];
   while (sirada.length) {
-    const konum = sirada.pop();
-    if (duraklar.has(konum)) continue;
+    const dugum = sirada.pop();
+    if (duraklar.has(dugum)) continue;
+    const konum = dugumKaresi(bolum, dugum), faz = dugumFazi(bolum, dugum);
     const hamleler = [];
     for (const yon in YONLER) {
-      const sonuc = kaydir(bolum, konum, yon);
+      const sonuc = kaydir(bolum, konum, yon, null, null, faz);
       if (!sonuc.gecilen.length) continue;
       let maske = 0n, once = konum;
       const kesik = [];
       sonuc.gecilen.forEach(function (no) {
         if (bolum.kopru && bolum.kopru[no]) {
-          kesik.push({ bit: bit.get(no), yon: yon, durak: once, maske: maske });
-          if (maske) sirada.push(once);
+          const d = dugumNo(bolum, once, 1 - faz);
+          kesik.push({ bit: bit.get(no), yon: yon, durak: d, maske: maske });
+          if (maske) sirada.push(d);
         }
         maske |= bit.get(no);
         once = no;
       });
-      const hamle = { yon: yon, durak: sonuc.durak, maske: maske };
+      const hamle = { yon: yon, durak: dugumNo(bolum, sonuc.durak, 1 - faz), maske: maske };
       if (kesik.length) hamle.kesik = kesik;
       hamleler.push(hamle);
-      sirada.push(sonuc.durak);
+      sirada.push(hamle.durak);
     }
-    duraklar.set(konum, hamleler);
+    duraklar.set(dugum, hamleler);
   }
   const hepsi = (1n << BigInt(bolum.zemin.length)) - 1n;
   return { duraklar: duraklar, bit: bit, hepsi: hepsi };
@@ -295,13 +392,15 @@ function kayma(hamle, boya) {
 // En az kaç hamlede biteceğini bulur (genişlik öncelikli arama: önce 1 hamlelik
 // bütün olasılıklar, sonra 2 hamlelikler... İlk bulunan çözüm en kısasıdır).
 // Sonuç: hamle sayısı; çözülemiyorsa -1; arama sınırı aşılırsa null.
-// İstenirse başlangıç yerine yarım bir tahtadan (konum, boyali) da çözer.
-function coz(bolum, sinir, konum, boyali) {
+// İstenirse başlangıç yerine yarım bir tahtadan (konum, boyali, faz) da çözer.
+function coz(bolum, sinir, konum, boyali, faz) {
   sinir = sinir || 3000000;
-  const h = durakHaritasi(bolum);
   if (konum === undefined) konum = bolum.baslangic;
+  const kare = konum;
+  konum = dugumNo(bolum, kare, faz);
+  const h = durakHaritasi(bolum, konum);
   let ilkBoya = 0n;
-  (boyali || [konum]).forEach(function (no) { ilkBoya |= h.bit.get(no); });
+  (boyali || [kare]).forEach(function (no) { ilkBoya |= h.bit.get(no); });
   if (ilkBoya === h.hepsi) return 0;
 
   // Aynı yerde aynı boyayla ikinci kez bulunmayı atlarız.
@@ -335,11 +434,13 @@ function coz(bolum, sinir, konum, boyali) {
 // bütün zemin kareleri hâlâ boyanabiliyor olmalı.
 function adilMi(bolum) {
   const h = durakHaritasi(bolum);
-  if (bolum.kopru) return adilKoprulu(bolum, h);
+  // Kapı, akıntı, rüzgâr gibi tek yönlü karelerde ucuz denetim haksız yere "adil değil" der:
+  // geride kalan kare çoktan boyanmış olabilir. Onlarda da durumlar tek tek gezilir.
+  if (bolum.kopru || bolum.ozel) return adilKoprulu(bolum, h);
   for (const ilk of h.duraklar.keys()) {
     const gezilen = new Set();
     const sirada = [ilk];
-    let boya = h.bit.get(ilk);
+    let boya = h.bit.get(dugumKaresi(bolum, ilk));
     while (sirada.length) {
       const konum = sirada.pop();
       if (gezilen.has(konum)) continue;
@@ -360,7 +461,7 @@ function adilMi(bolum) {
 // yoksa her yerden bitirilir.
 function adilKoprulu(bolum, h) {
   let kopruler = 0n;
-  bolum.kopruler.forEach(function (no) { kopruler |= h.bit.get(no); });
+  (bolum.kopruler || []).forEach(function (no) { kopruler |= h.bit.get(no); });
   const bellek = new Map();
   // Bu durak ve kırık köprü kümesinden boyanabilecek bütün kareler.
   const erisim = function (konum, kirik) {

@@ -11,7 +11,7 @@ function ipucuDepo() {
   if (!ipucuDeposu) {
     ipucuDeposu = {
       tablo: new Int32Array(IPUCU_YER), // 0 boş; yoksa kuyruk sırası + 1
-      durak: new Uint8Array(IPUCU_SINIR),
+      durak: new Uint16Array(IPUCU_SINIR), // (kare, faz) düğümü 64'ü aşabilir
       alt: new Int32Array(IPUCU_SINIR),
       ust: new Int32Array(IPUCU_SINIR),
       ilk: new Uint8Array(IPUCU_SINIR)  // bu duruma hangi ilk hamleyle gelindi
@@ -23,13 +23,14 @@ function ipucuDepo() {
 // Aramayı hazırlar. Dönen işlevi "kaç milisaniye çalışabilirsin" diye çağır:
 // bitmediyse null, bittiyse { hamle: kalan en az hamle, yon: ilk hamle } verir.
 // Aynı anda yalnız bir arama sürdürülür (depo ortaktır).
-function ipucuAramasi(bolum, konum, boyali) {
+function ipucuAramasi(bolum, konum, boyali, faz) {
   const sira = new Map(); // kare no -> zemin sırası (bit numarası)
   bolum.zemin.forEach(function (no, i) { sira.set(no, i); });
 
   // Kaymaları baştan hesapla: her durağın hamleleri ve boyadığı bitler.
-  const duraklar = [konum];
-  const durakNo = new Map([[konum, 0]]);
+  const ilkDugum = dugumNo(bolum, konum, faz); // düğüm: (kare, faz)
+  const duraklar = [ilkDugum];
+  const durakNo = new Map([[ilkDugum, 0]]);
   const numarala = function (no) {
     if (!durakNo.has(no)) { durakNo.set(no, duraklar.length); duraklar.push(no); }
     return durakNo.get(no);
@@ -37,18 +38,19 @@ function ipucuAramasi(bolum, konum, boyali) {
   const hamleler = [];
   for (let d = 0; d < duraklar.length; d++) {
     const liste = [];
+    const kare = dugumKaresi(bolum, duraklar[d]), simdikiFaz = dugumFazi(bolum, duraklar[d]);
     for (const yon in YONLER) {
-      const s = kaydir(bolum, duraklar[d], yon);
+      const s = kaydir(bolum, kare, yon, null, null, simdikiFaz);
       if (!s.gecilen.length) continue;
       const bit = bitler(s.gecilen);
-      const hamle = { yon: yon, durak: numarala(s.durak), alt: bit[0], ust: bit[1] };
+      const hamle = { yon: yon, durak: numarala(dugumNo(bolum, s.durak, 1 - simdikiFaz)), alt: bit[0], ust: bit[1] };
       if (bolum.kopru) { // yoldaki köprü kırıksa hamle ondan önce biter
         const kesik = [];
         s.gecilen.forEach(function (no, i) {
           if (!bolum.kopru[no]) return;
           const k = bitler([no]), on = bitler(s.gecilen.slice(0, i));
           kesik.push({ kAlt: k[0], kUst: k[1], alt: on[0], ust: on[1], yon: yon,
-            durak: i ? numarala(s.gecilen[i - 1]) : -1 });
+            durak: i ? numarala(dugumNo(bolum, s.gecilen[i - 1], 1 - simdikiFaz)) : -1 });
         });
         if (kesik.length) hamle.kesik = kesik;
       }
@@ -101,7 +103,7 @@ function ipucuAramasi(bolum, konum, boyali) {
         const ilk = bas === 0 ? i : depo.ilk[bas];
         if (alt === hepsi[0] && ust === hepsi[1]) return { hamle: derinlik, yon: ilkHamleler[ilk].yon };
         // Aynı yerde aynı boyayla daha önce bulunduysak atla.
-        let yer = (Math.imul(alt, 0x9E3779B1) ^ Math.imul(ust ^ (h.durak << 26), 0x85EBCA77)) >>> 11;
+        let yer = (Math.imul(alt, 0x9E3779B1) ^ Math.imul(ust ^ (h.durak << 26) ^ (h.durak >> 6), 0x85EBCA77)) >>> 11;
         let kayit_;
         while ((kayit_ = tablo[yer]) !== 0) {
           const j = kayit_ - 1;
@@ -123,6 +125,6 @@ function ipucuAramasi(bolum, konum, boyali) {
 }
 
 // Beklemeden sonuç isteyenler için (testler ve menüdeki küçük tahta).
-function ipucuHemen(bolum, konum, boyali) {
-  return ipucuAramasi(bolum, konum, boyali)(Infinity);
+function ipucuHemen(bolum, konum, boyali, faz) {
+  return ipucuAramasi(bolum, konum, boyali, faz)(Infinity);
 }
