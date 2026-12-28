@@ -44,6 +44,11 @@ function kayitDuzelt(ham) {
   // Orman'ın açılışı, eskiden 2. levelde görülmüş olsa da, bir kez gösterilir.
   yeni.acilis = eski.acilis === undefined ? kartlar({ 0: !!(eski.hikaye && eski.hikaye[0] === true) }) : kartlar(eski.acilis);
   yeni.kapanis = kartlar(eski.kapanis);
+  // Görülen bilgi kartları (bölüm yenilikleri), adıyla. Hikâyeyi önceden görmüş oyuncu da bir kez görür.
+  yeni.yenilik = {};
+  if (eski.yenilik && typeof eski.yenilik === 'object') {
+    Object.keys(eski.yenilik).forEach(function (ad) { if (eski.yenilik[ad] === true) yeni.yenilik[ad] = true; });
+  }
   yeni.kureGoruldu = eski.kureGoruldu === true; // ilk küre mesajı bir kez gösterilir
   yeni.sayacGoruldu = eski.sayacGoruldu === true; // boya sayacı da bir kez anlatılır
   yeni.titresim = eski.titresim !== false; // eski kayıtta yok: açık gelir

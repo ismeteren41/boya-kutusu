@@ -99,6 +99,24 @@ const EFEKTLER = {
     const frekans = 523 * Math.pow(2, basamak[Math.min(sira || 0, basamak.length - 1)] / 12);
     notaCal(duzen, duzen.efekt, t, { frekans: frekans * 0.93, son: frekans, sure: 0.13, ses: 0.4 });
   },
+  // Kütük köprü kırılması: kısa bir hışırtılı çatırtı ve iki kuru tık.
+  catir: function (duzen, t) {
+    const baglam = duzen.baglam;
+    const kaynak = baglam.createBufferSource(), suzgec = baglam.createBiquadFilter();
+    const zarf = kazancKur(baglam, 0, duzen.efekt);
+    kaynak.buffer = duzen.hisirti;
+    suzgec.type = 'highpass';
+    suzgec.frequency.value = 1400;
+    zarf.gain.setValueAtTime(0, t);
+    [[0.004, 0.6], [0.03, 0.08], [0.05, 0.45], [0.16, 0]].forEach(function (a) { zarf.gain.linearRampToValueAtTime(a[1], t + a[0]); });
+    kaynak.connect(suzgec);
+    suzgec.connect(zarf);
+    kaynak.start(t);
+    kaynak.stop(t + 0.18);
+    [[0, 240], [0.045, 170]].forEach(function (a) {
+      notaCal(duzen, duzen.efekt, t + a[0], { frekans: a[1], son: a[1] * 0.45, tur: 'triangle', sure: 0.07, ses: 0.4 });
+    });
+  },
   engel: function (duzen, t) {
     notaCal(duzen, duzen.efekt, t, { frekans: 130, son: 85, tur: 'triangle', sure: 0.13, ses: 0.6 });
   },

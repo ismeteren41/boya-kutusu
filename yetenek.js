@@ -43,7 +43,7 @@ function ipucuGoster(sonuc) {
   ipucu = {
     hamle: sonuc.hamle,
     yon: sonuc.yon,
-    yol: [durum.konum].concat(kaydir(bolum, durum.konum, sonuc.yon).gecilen)
+    yol: [durum.konum].concat(kaydir(bolum, durum.konum, sonuc.yon, null, durum.boyali).gecilen)
   };
   bakis = sonuc.yon;
   Ses.cal('kure');

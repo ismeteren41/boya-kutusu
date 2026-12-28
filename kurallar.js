@@ -8,21 +8,23 @@ const YONLER = {
   asagi: { x: 0, y: 1 }
 };
 
-// Yazı haritasını ('#' duvar, '.' zemin, 'B' başlangıç) bölüme çevirir.
+// Yazı haritasını ('#' duvar, '.' zemin, 'B' başlangıç, 'K' kütük köprü) bölüme çevirir.
 function bolumOku(harita) {
   const boy = harita.length;
   const en = boy ? harita[0].length : 0;
   const duvar = [];
   const zemin = [];
+  const kopruler = [];
   let baslangic = -1;
 
   harita.forEach(function (satir) {
     if (satir.length !== en) throw new Error('Satır uzunlukları farklı');
     for (const harf of satir) {
-      if (!'#.B'.includes(harf)) throw new Error('Bilinmeyen harf: ' + harf);
+      if (!'#.BK'.includes(harf)) throw new Error('Bilinmeyen harf: ' + harf);
       const no = duvar.length;
       duvar.push(harf === '#');
       if (harf !== '#') zemin.push(no);
+      if (harf === 'K') kopruler.push(no);
       if (harf === 'B') {
         if (baslangic !== -1) throw new Error('Birden fazla başlangıç var');
         baslangic = no;
@@ -30,12 +32,26 @@ function bolumOku(harita) {
     }
   });
   if (baslangic === -1) throw new Error('Başlangıç (B) yok');
-  return { en: en, boy: boy, duvar: duvar, zemin: zemin, baslangic: baslangic };
+  const bolum = { en: en, boy: boy, duvar: duvar, zemin: zemin, baslangic: baslangic };
+  if (kopruler.length) { // köprüsüz haritada bu alanlar hiç yoktur
+    bolum.kopruler = kopruler;
+    bolum.kopru = duvar.map(function (_, no) { return kopruler.includes(no); });
+  }
+  return bolum;
+}
+
+// Kütük köprü: kare üstünden kayar (köprü durdurmaz); ayrılınca kırılır ve duvar gibi
+// durdurur. Ek durum yoktur: kırık = boyalı ve kare üstünde değil.
+function kirikKopruler(bolum, boyali, konum) {
+  if (!bolum.kopru) return null;
+  return new Set(bolum.kopruler.filter(function (no) { return no !== konum && boyali.has(no); }));
 }
 
 // Kareyi duvara çarpana kadar kaydırır. Geçilen kareleri sırayla verir.
 // kapali: kurumuş boya (meydan okuma); o kareler de duvar sayılır.
-function kaydir(bolum, konum, yon, kapali) {
+// boyali: köprülü haritada şimdiki boya; boyalı köprü (kare üstünde değilken) kırıktır.
+// Kayma düz gider, kendi karesine dönmez: yoldaki her boyalı köprü kırıktır.
+function kaydir(bolum, konum, yon, kapali, boyali) {
   const adim = YONLER[yon];
   let x = konum % bolum.en;
   let y = Math.floor(konum / bolum.en);
@@ -46,6 +62,7 @@ function kaydir(bolum, konum, yon, kapali) {
     if (x < 0 || y < 0 || x >= bolum.en || y >= bolum.boy) break;
     const no = y * bolum.en + x;
     if (bolum.duvar[no] || (kapali && kapali.has(no))) break;
+    if (boyali && bolum.kopru && bolum.kopru[no] && boyali.has(no)) break;
     gecilen.push(no);
   }
   const durak = gecilen.length ? gecilen[gecilen.length - 1] : konum;
@@ -65,8 +82,14 @@ function durumOlustur(bolum) {
 
 // Hamleyi uygular. Kare kımıldamıyorsa null döner ve hamle sayılmaz.
 function hamleYap(bolum, durum, yon) {
-  const sonuc = kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null);
+  const sonuc = kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali);
   if (sonuc.gecilen.length === 0) return null;
+  if (bolum.kopru) { // bu hamlede ayrılınan (kırılan) köprüler; i: yoldaki sırası, 0 kalkılan kare
+    sonuc.kirilan = [];
+    [durum.konum].concat(sonuc.gecilen.slice(0, -1)).forEach(function (no, i) {
+      if (bolum.kopru[no]) sonuc.kirilan.push({ no: no, i: i });
+    });
+  }
   durum.gecmis.push({ konum: durum.konum, boyali: new Set(durum.boyali), kureSayisi: durum.kureler.length });
   // Kürenin üstünden geçmek yeter; durmak gerekmez.
   sonuc.aldigi = sonuc.gecilen.filter(function (no) {
@@ -82,7 +105,7 @@ function hamleYap(bolum, durum, yon) {
 // Gidilecek bir yön kaldı mı? (Kurumuş boyada kare sıkışabilir.)
 function hareketVar(bolum, durum) {
   return Object.keys(YONLER).some(function (yon) {
-    return kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null).gecilen.length > 0;
+    return kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null, durum.boyali).gecilen.length > 0;
   });
 }
 
@@ -188,7 +211,7 @@ function gezinti(bolum, tohum) {
   const yonler = Object.keys(YONLER);
   const tehlikeli = function (konum, boya) {
     return boya.size >= bolum.zemin.length || yonler.some(function (y) {
-      const g = kaydir(bolum, konum, y).gecilen;
+      const g = kaydir(bolum, konum, y, null, boya).gecilen;
       return new Set([...boya, ...g]).size >= bolum.zemin.length;
     });
   };
@@ -198,7 +221,7 @@ function gezinti(bolum, tohum) {
     const boya = new Set([konum]), yol = [];
     while (yol.length < istenen) {
       const adaylar = yonler.filter(function (y) { return y !== TERS_YON[onceki]; }).map(function (y) {
-        const s = kaydir(bolum, konum, y);
+        const s = kaydir(bolum, konum, y, null, boya);
         return { yon: y, s: s, boya: new Set([...boya, ...s.gecilen]) };
       }).filter(function (a) { return a.s.gecilen.length && !tehlikeli(a.s.durak, a.boya); });
       if (!adaylar.length) break;
@@ -227,6 +250,7 @@ function hamleKilitli(kayiyor, simdi, dinlenmeBitis) {
 
 // Başlangıçtan gidilebilen her durak için dört yöndeki hamleleri çıkarır.
 // "maske": geçilen karelerin bit olarak yazılmışı (BigInt, 64'ten fazla kareye yetsin diye).
+// Köprülü hamlede "kesik": yoldaki her köprü için, o köprü kırıksa hamlenin kısalmış hali.
 function durakHaritasi(bolum) {
   const bit = new Map();
   bolum.zemin.forEach(function (no, sira) { bit.set(no, 1n << BigInt(sira)); });
@@ -240,15 +264,32 @@ function durakHaritasi(bolum) {
     for (const yon in YONLER) {
       const sonuc = kaydir(bolum, konum, yon);
       if (!sonuc.gecilen.length) continue;
-      let maske = 0n;
-      sonuc.gecilen.forEach(function (no) { maske |= bit.get(no); });
-      hamleler.push({ yon: yon, durak: sonuc.durak, maske: maske });
+      let maske = 0n, once = konum;
+      const kesik = [];
+      sonuc.gecilen.forEach(function (no) {
+        if (bolum.kopru && bolum.kopru[no]) {
+          kesik.push({ bit: bit.get(no), yon: yon, durak: once, maske: maske });
+          if (maske) sirada.push(once);
+        }
+        maske |= bit.get(no);
+        once = no;
+      });
+      const hamle = { yon: yon, durak: sonuc.durak, maske: maske };
+      if (kesik.length) hamle.kesik = kesik;
+      hamleler.push(hamle);
       sirada.push(sonuc.durak);
     }
     duraklar.set(konum, hamleler);
   }
   const hepsi = (1n << BigInt(bolum.zemin.length)) - 1n;
   return { duraklar: duraklar, bit: bit, hepsi: hepsi };
+}
+
+// Bu boyayla hamle nereye varır: yoldaki ilk kırık köprüde kesilir; hiç kımıldamıyorsa null.
+function kayma(hamle, boya) {
+  if (!hamle.kesik) return hamle;
+  for (const k of hamle.kesik) if (boya & k.bit) return k.maske ? k : null;
+  return hamle;
 }
 
 // En az kaç hamlede biteceğini bulur (genişlik öncelikli arama: önce 1 hamlelik
@@ -273,7 +314,9 @@ function coz(bolum, sinir, konum, boyali) {
   for (let hamle = 1; simdiki.length; hamle++) {
     const sonraki = [];
     for (const [konum, boya] of simdiki) {
-      for (const secenek of h.duraklar.get(konum)) {
+      for (const ham of h.duraklar.get(konum)) {
+        const secenek = ham.kesik ? kayma(ham, boya) : ham;
+        if (!secenek) continue;
         const yeni = boya | secenek.maske;
         if (yeni === h.hepsi) return hamle;
         const kume = gorulen.get(secenek.durak);
@@ -292,6 +335,7 @@ function coz(bolum, sinir, konum, boyali) {
 // bütün zemin kareleri hâlâ boyanabiliyor olmalı.
 function adilMi(bolum) {
   const h = durakHaritasi(bolum);
+  if (bolum.kopru) return adilKoprulu(bolum, h);
   for (const ilk of h.duraklar.keys()) {
     const gezilen = new Set();
     const sirada = [ilk];
@@ -307,6 +351,64 @@ function adilMi(bolum) {
     }
     // Duraktaki kare zaten boyalıdır; geri kalanı buradan erişilebilmeli.
     if (boya !== h.hepsi) return false;
+  }
+  return true;
+}
+
+// Köprülü haritada gidilebilecek yerler kırık köprülere bağlıdır. Çıkmaz = ulaşılan bir
+// durumdan artık hiçbir yeni kare boyanamaması. Boya yalnız arttığı için, böyle bir durum
+// yoksa her yerden bitirilir.
+function adilKoprulu(bolum, h) {
+  let kopruler = 0n;
+  bolum.kopruler.forEach(function (no) { kopruler |= h.bit.get(no); });
+  const bellek = new Map();
+  // Bu durak ve kırık köprü kümesinden boyanabilecek bütün kareler.
+  const erisim = function (konum, kirik) {
+    const ad = konum + ':' + kirik;
+    let u = bellek.get(ad);
+    if (u !== undefined) return u;
+    u = 0n;
+    const gorulen = new Set([ad]), sirada = [[konum, kirik]];
+    while (sirada.length) {
+      const s = sirada.pop();
+      for (const ham of h.duraklar.get(s[0])) {
+        const m = kayma(ham, s[1]);
+        if (!m) continue;
+        u |= m.maske;
+        const k = s[1] | (m.maske & kopruler), a = m.durak + ':' + k;
+        if (!gorulen.has(a)) { gorulen.add(a); sirada.push([m.durak, k]); }
+      }
+    }
+    bellek.set(ad, u);
+    return u;
+  };
+  // Önce ucuz yeterli koşul: her (durak, kırık küme) için kalan her kare erişilebiliyorsa adil.
+  const ilkBoya = h.bit.get(bolum.baslangic);
+  const gorulen = new Set(), sirada = [[bolum.baslangic, 0n]];
+  let kuskulu = false;
+  while (sirada.length && !kuskulu) {
+    const s = sirada.pop();
+    if ((erisim(s[0], s[1]) | s[1] | ilkBoya) !== h.hepsi) kuskulu = true;
+    for (const ham of h.duraklar.get(s[0])) {
+      const m = kayma(ham, s[1]);
+      if (!m) continue;
+      const k = s[1] | (m.maske & kopruler), a = m.durak + ':' + k;
+      if (!gorulen.has(a)) { gorulen.add(a); sirada.push([m.durak, k]); }
+    }
+  }
+  if (!kuskulu) return true;
+  // Kesin denetim: bütün (durak, boya) durumları. Sınır aşılırsa "adil" denmez.
+  const durumlar = new Set(), kuyruk = [[bolum.baslangic, ilkBoya]];
+  for (let i = 0; i < kuyruk.length; i++) {
+    const konum = kuyruk[i][0], boya = kuyruk[i][1];
+    if (boya !== h.hepsi && (erisim(konum, boya & kopruler) & ~boya) === 0n) return false;
+    for (const ham of h.duraklar.get(konum)) {
+      const m = kayma(ham, boya);
+      if (!m) continue;
+      const yeni = boya | m.maske, a = m.durak + ':' + yeni;
+      if (!durumlar.has(a)) { durumlar.add(a); kuyruk.push([m.durak, yeni]); }
+    }
+    if (kuyruk.length > 3000000) return false;
   }
   return true;
 }

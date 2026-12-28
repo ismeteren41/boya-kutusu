@@ -29,6 +29,7 @@ let kareBoyu = 40;     // bir ızgara karesinin ekrandaki boyu
 let bakis = 'asagi';   // karenin gözleri bu yöne bakar
 let sonuc3 = null;     // bitiş panelinde gösterilen sonuç
 let patlama = null;    // küre alınınca kısa halka
+let kiymiklar = [];    // kırılan köprünün savrulan parçaları
 let kupYuzu = {};      // yüzün olayları (yuz.js okur)
 let yavasKayma = 0;    // üst üste takılan kayma sayısı
 let gorunenHak = 0;    // ekranda görünen hamle hakkı: artınca "+1" uçar
@@ -158,6 +159,7 @@ function animasyonuKes() {
   Ses.kaymaKes();
   Ses.fanfarKes();
   Kutlama.iptal();
+  kiymiklar = [];
   titret(0);
   sayacTemizle();
   ipucuSil();
@@ -217,7 +219,9 @@ function oyna(yon) {
     sonuc.gecilen.filter(function (no) { return !eskiBoya.has(no); })
       .forEach(function (_, i) { Ses.cal('plip', i, i * 0.04); });
     if (bekleyen.length) { Ses.cal('kure'); kupYuzu.kure = performance.now(); }
-    hamleBitti(sonuc.gecilen.length);
+    const kirildi = !!(sonuc.kirilan && sonuc.kirilan.length);
+    if (kirildi) Ses.cal('catir');
+    hamleBitti(sonuc.gecilen.length, kirildi);
     return;
   }
 
@@ -226,6 +230,8 @@ function oyna(yon) {
   const basla = performance.now();
   animasyon = {
     bekleyen: bekleyen,
+    kirilacak: (sonuc.kirilan || []).slice(),
+    kirdi: !!(sonuc.kirilan && sonuc.kirilan.length),
     yol: [eskiKonum].concat(sonuc.gecilen),
     eskiBoya: eskiBoya,
     boya: new Set(eskiBoya), // o anda görünen boya; kare ilerledikçe büyür
@@ -257,18 +263,30 @@ function canlandir(simdi) {
   while (a.bekleyen.length && a.ilerleme >= a.bekleyen[0].i - 0.4) {
     kureAlindi(a.bekleyen.shift().no);
   }
+  // Kare köprünün yarısından çıkınca arkasında kırılır.
+  while (a.kirilacak.length && Math.round(a.ilerleme) > a.kirilacak[0].i) kopruKirildi(a.kirilacak.shift().no);
   if (oran < 1) {
     let yeni = false;
     while (a.boyanan < Math.round(a.ilerleme)) { a.boya.add(a.yol[++a.boyanan]); yeni = true; }
-    if (yeni) { gorunum.boya(a.boya, RENKLER[kayit.renk], kuruKume()); sayacCiz(a.boya.size); }
+    if (yeni) { gorunum.boya(a.boya, RENKLER[kayit.renk], kuruKume(), kirikKume()); sayacCiz(a.boya.size); }
     kupCizdir();
-    if (patlama) efektCizdir();
+    if (patlama || kiymiklar.length) efektCizdir();
     a.kimlik = requestAnimationFrame(canlandir);
     return;
   }
   animasyon = null;
   hizDenetle(a);
-  hamleBitti(a.yol.length - 1);
+  hamleBitti(a.yol.length - 1, a.kirdi);
+}
+
+function kopruKirildi(no) {
+  kiymiklar.push({ no: no, basla: performance.now(), oran: 0 });
+  Ses.cal('catir');
+}
+
+// Kırık köprüler, o an ekranda görünen boyaya ve karenin yerine göre.
+function kirikKume() {
+  return bolum.kopru ? kirikKopruler(bolum, gorunenBoya(), animasyon ? animasyon.yol[animasyon.boyanan] : durum.konum) : null;
 }
 
 // Cihaz yetişemiyorsa (iki kayma üst üste takıldıysa) tuval çözünürlüğü bir kademe düşer.
@@ -297,12 +315,12 @@ function boyaSesi() {
   }
 }
 
-function hamleBitti(uzunluk) {
+function hamleBitti(uzunluk, kirildi) {
   dinlenmeBitis = performance.now() + DINLENME_SURESI;
   kupYuzu.kayma = null;
   kupYuzu.inis = { t: performance.now(), uzunluk: uzunluk };
   Ses.cal('inis');
-  titret(12);
+  titret(kirildi ? [25, 30, 25] : 12);
   if (!azHareket.matches) {
     ezilme = { basla: performance.now(), oran: 0, kimlik: 0 };
     ezilme.kimlik = requestAnimationFrame(yaylan);
@@ -732,7 +750,7 @@ function tahtaHazirMi() { return gorunum.hazir() !== null && gorunum.hazir().bol
 
 function ciz(boya) {
   if (!tahtaHazirMi()) return;
-  gorunum.boya(boya, RENKLER[kayit.renk], kuruKume());
+  gorunum.boya(boya, RENKLER[kayit.renk], kuruKume(), kirikKume());
   efektCizdir();
   kupCizdir();
 }
@@ -744,7 +762,12 @@ function efektCizdir() {
     patlama.oran = (simdi - patlama.basla) / 450;
     if (patlama.oran >= 1) patlama = null;
   }
+  kiymiklar.forEach(function (k) { k.oran = (simdi - k.basla) / 280; });
+  const savrulan = kiymiklar.filter(function (k) { return k.oran < 1; });
+  const vardi = kiymiklar.length; // son parçalar da silinsin
+  kiymiklar = savrulan;
   gorunum.efekt({
+    kiymiklar: vardi ? savrulan : null,
     kureler: gorunenKureler(), zaman: azHareket.matches ? 0 : simdi,
     yol: ipucu && ipucu.yol, patlama: azHareket.matches ? null : patlama
   });
@@ -778,7 +801,7 @@ function kupCizdir() {
 function bostaCanlandir() {
   setTimeout(bostaCanlandir, 40);
   if (ekran !== 'oyun' || animasyon || azHareket.matches || document.hidden || !bolum) return;
-  if (patlama || ipucu || gorunenKureler().length) efektCizdir();
+  if (patlama || ipucu || kiymiklar.length || gorunenKureler().length) efektCizdir();
 }
 
 // Yüz: küçük bir tuval; çoğu an görünüş aynı kalır ve hiç çizilmez.

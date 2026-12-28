@@ -1,6 +1,6 @@
 // İnternetsiz oynama. Önce ağ denenir (yeni sürüm hemen ulaşsın), olmazsa saklanan kopya.
 
-const SURUM = '48a7b7a73b31'; // paketle.ps1 içerik özetini yazar
+const SURUM = 'fdf41802b581'; // paketle.ps1 içerik özetini yazar
 const ON_EK = 'boyakutusu-';
 const DEPO = ON_EK + SURUM;
 const BEKLEME = 4000; // çok yavaş ağda saklanan kopyaya geçme süresi (ms)

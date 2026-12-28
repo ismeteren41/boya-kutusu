@@ -79,7 +79,9 @@ function ogreticiAc(menuden) {
 
 // ---- Hikâye kartları: bölüm başında açılış, bölümün son leveli bitince kapanış. ----
 
-let hikayeAcik = null; // açık kart: { yer (0'dan), kapanis }
+// Bilgi kartı: bölümün yeni mekaniği (temalar.js'teki "yenilik"), onu içeren ilk levelde bir kez.
+let hikayeAcik = null; // açık kart: { yer (0'dan), kapanis, tekrar } ya da { yer, yenilik }
+let kartAcildi = 0;
 
 // Oyun ekranında gösterilmemiş bir kart varsa açar.
 function hikayeBak() {
@@ -88,17 +90,35 @@ function hikayeBak() {
   if (!$('bitisPaneli').hidden) {
     if (levelSirasi(sira) === BOLUM_BOYU - 1 && !kayit.kapanis[yer]) hikayeAc(yer, true);
   } else if (levelSirasi(sira) === 0 && !kayit.acilis[yer]) hikayeAc(yer, false);
+  else {
+    const y = TEMALAR[yer].yenilik;
+    if (y && !kayit.yenilik[y.id] && LEVELLER[sira].harita.join('').includes(y.harf)) yenilikAc(yer);
+  }
 }
 
-function hikayeAc(yer, kapanis) {
-  hikayeAcik = { yer: yer, kapanis: !!kapanis };
-  dokunma = null;
+function yenilikAc(yer) {
+  const id = TEMALAR[yer].yenilik.id;
+  const c = tuvalKur($('hikayeResmi'), 260, 112, 0);
+  yenilikResmi(c, yer, 260, 112, RENKLER[kayit.renk]);
+  kartGoster({ yer: yer, yenilik: id }, metin('yenilik_' + id), '', metin('yenilikYazi_' + id), 'anladim');
+  kartAcildi = performance.now();
+}
+
+function hikayeAc(yer, kapanis, tekrar) {
   const c = tuvalKur($('hikayeResmi'), 260, 112, 0);
   hikayeResmi(c, yer, 260, 112, RENKLER[yer * BOLUM_BOYU + 1] || RENKLER[0], kapanis);
-  $('hikayeBaslik').textContent = metin('yer' + (yer + 1));
-  $('hikayeGiris').textContent = yer === 0 && !kapanis ? metin('hikayeGiris') : '';
-  $('hikayeYazi').textContent = metin((kapanis ? 'kapanis' : 'hikaye') + (yer + 1));
-  $('hikayeDugmesi').textContent = metin(kapanis ? 'anladim' : 'basla');
+  kartGoster({ yer: yer, kapanis: !!kapanis, tekrar: !!tekrar }, metin('yer' + (yer + 1)),
+    yer === 0 && !kapanis ? metin('hikayeGiris') : '', metin((kapanis ? 'kapanis' : 'hikaye') + (yer + 1)),
+    kapanis ? 'anladim' : 'basla');
+}
+
+function kartGoster(kart, baslik, giris, yazi, dugme) {
+  hikayeAcik = kart;
+  dokunma = null;
+  $('hikayeBaslik').textContent = baslik;
+  $('hikayeGiris').textContent = giris;
+  $('hikayeYazi').textContent = yazi;
+  $('hikayeDugmesi').textContent = metin(dugme);
   $('ekran-oyun').inert = true;
   $('hikaye').hidden = false;
   $('hikaye').scrollTop = 0;
@@ -115,19 +135,30 @@ function hikayeGizle() {
 
 function hikayeKapat() {
   if (hikayeAcik === null) return;
-  kayit[hikayeAcik.kapanis ? 'kapanis' : 'acilis'][hikayeAcik.yer] = true;
+  const kart = hikayeAcik;
+  if (kart.yenilik) kayit.yenilik[kart.yenilik] = true;
+  else kayit[kart.kapanis ? 'kapanis' : 'acilis'][kart.yer] = true;
   kayitYaz();
   hikayeGizle();
   kupYuzu.girdi = performance.now();
   odakla();
+  if (kart.yenilik || kart.kapanis) return;
+  // Açılış kartının ardından bölümün bilgi kartı (başlıktan yeniden okunurken de).
+  if (kart.tekrar && TEMALAR[kart.yer].yenilik) yenilikAc(kart.yer);
+  else hikayeBak();
 }
 
 // Düğme ya da ekranın herhangi bir yeri.
-$('hikaye').addEventListener('click', function () { Ses.cal('tik'); hikayeKapat(); });
+$('hikaye').addEventListener('click', function () {
+  // Çift dokunuş iki kartı birden kapatmasın.
+  if (hikayeAcik && hikayeAcik.yenilik && performance.now() - kartAcildi < 350) return;
+  Ses.cal('tik');
+  hikayeKapat();
+});
 $('oyunBaslik').addEventListener('click', function () {
   if (mod !== 'bolum' || animasyon || Kutlama.suruyor()) return;
   Ses.cal('tik');
-  hikayeAc(yerSirasi(sira), false);
+  hikayeAc(yerSirasi(sira), false, true);
 });
 
 // ---- Çizimler ----
@@ -183,6 +214,7 @@ function kucukHarita(tuval_, bolum_, boyali, tema) {
   if (boyali) {
     const kareler = bolum_.zemin.map(function (n) { return { x: n % bolum_.en, y: Math.floor(n / bolum_.en), no: n }; });
     boyaCiz(c, kareler, hazir.zeminMi, hazir.zeminMi, b, RENKLER[kayit.renk]);
+    boyaliKopruler(c, hazir, kareler, RENKLER[kayit.renk], null);
     if (BOYA_DESENI) desenCiz(c, kareler, b, null);
   }
   c.drawImage(hazir.ust, 0, 0, hazir.en, hazir.boy);
@@ -796,7 +828,8 @@ function vitrinAc() {
       bakis_ = h.yon;
       olay.kayma = { yon: h.yon, uzunluk: h.yol.length - 1 };
     }
-    g.boya(boya, renk);
+    // Kare köprüden çıkınca menüde de köprü kırılır.
+    g.boya(boya, renk, null, kirikKopruler(b, boya, Math.round(kare.y) * b.en + Math.round(kare.x)));
     g.kup(kare, { renk: renk, bakis: bakis_, yuz: yuzHesapla(olay, simdi, azHareket.matches) });
   };
 

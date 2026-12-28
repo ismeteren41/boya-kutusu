@@ -134,6 +134,99 @@ function kuruCiz(c, kareler, b, renk) {
   });
 }
 
+// ---- Kütük köprü ----
+// hal: 'saglam' (renk yok: ahşap; renk verilirse boyanmış) ya da 'kirik' (renk: boya izi).
+// yatay: geçiş soldan sağa. Sol üstü (x, y), bir kare.
+function kopruCiz(c, x, y, b, yatay, hal, renk) {
+  c.save();
+  c.translate(x + b / 2, y + b / 2);
+  if (!yatay) c.rotate(Math.PI / 2);
+  c.translate(-b / 2, -b / 2);
+  const kutu = function (kx, ky, ke, kb, r, dolgu) {
+    c.fillStyle = dolgu;
+    c.beginPath();
+    kutuYolu(c, kx, ky, ke, kb, [r, r, r, r]);
+    c.fill();
+  };
+  // Altındaki boşluk: koyu, ortası daha da derin.
+  c.fillStyle = '#1c1611';
+  c.fillRect(0, 0, b + 0.5, b + 0.5);
+  c.fillStyle = '#0b0807';
+  c.fillRect(0, b * 0.2, b + 0.5, b * 0.6);
+  const ahsap = renk || '#b77a42';
+  const ip = '#ecd29a', ipKalin = Math.max(1.2, b * 0.06);
+  if (hal !== 'kirik') {
+    for (let i = 0; i < 4; i++) { // yan yana dört kütük
+      const kx = b * (0.045 + i * 0.235), ke = b * 0.2;
+      kutu(kx, b * 0.07, ke, b * 0.86, ke * 0.45, tonla(ahsap, -0.5));
+      kutu(kx + ke * 0.1, b * 0.085, ke * 0.72, b * 0.8, ke * 0.34, ahsap);
+      c.fillStyle = 'rgba(255,255,255,0.28)';
+      c.fillRect(kx + ke * 0.25, b * 0.2, Math.max(1, ke * 0.18), b * 0.56);
+      daire(c, kx + ke * 0.5, b * 0.12, ke * 0.26, renk ? tonla(renk, 0.45) : '#e3b77f'); // kesik uç
+    }
+    c.strokeStyle = ip;
+    c.lineWidth = ipKalin;
+    c.beginPath();
+    [0.24, 0.76].forEach(function (v) { c.moveTo(0, b * v); c.lineTo(b + 0.5, b * v); });
+    c.stroke();
+  } else {
+    // İki yakada kırık kütük uçları; ortası boş.
+    [false, true].forEach(function (sag) {
+      c.save();
+      if (sag) { c.translate(b, b); c.rotate(Math.PI); }
+      const uc = function (noktalar, dolgu) {
+        c.fillStyle = dolgu;
+        c.beginPath();
+        noktalar.forEach(function (n, i) { c[i ? 'lineTo' : 'moveTo'](n[0] * b, n[1] * b); });
+        c.closePath();
+        c.fill();
+      };
+      uc([[0, 0.07], [0.2, 0.09], [0.14, 0.22], [0.31, 0.3], [0.17, 0.4], [0.24, 0.52],
+        [0.12, 0.6], [0.29, 0.72], [0.15, 0.8], [0.22, 0.93], [0, 0.93]], '#5d3b20');
+      uc([[0, 0.12], [0.13, 0.14], [0.08, 0.25], [0.22, 0.31], [0.11, 0.41], [0.17, 0.51],
+        [0.07, 0.6], [0.2, 0.72], [0.09, 0.8], [0.14, 0.88], [0, 0.88]], '#b77a42');
+      if (renk) { // yakada kalan boya izi
+        c.fillStyle = renk;
+        c.fillRect(0, b * 0.1, b * 0.085, b * 0.8);
+        daire(c, b * 0.13, b * 0.31, b * 0.07, renk);
+        daire(c, b * 0.12, b * 0.69, b * 0.085, renk);
+      }
+      c.strokeStyle = ip; // kopan ip aşağı sarkar
+      c.lineWidth = ipKalin;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, b * 0.24);
+      c.quadraticCurveTo(b * 0.26, b * 0.25, b * 0.33, b * 0.45);
+      c.stroke();
+      c.restore();
+    });
+    // Aşağıda görünen bir kıymık.
+    c.save();
+    c.translate(b * 0.5, b * 0.6);
+    c.rotate(0.7);
+    kutu(-b * 0.11, -b * 0.035, b * 0.22, b * 0.07, b * 0.02, '#5d3b20');
+    c.restore();
+  }
+  c.restore();
+}
+
+// Kırılma anı: birkaç kıymık savrulur (oran 0..1).
+function kiymikCiz(c, x, y, b, oran) {
+  c.globalAlpha = Math.max(0, 1 - oran * oran);
+  for (let i = 0; i < 6; i++) {
+    const aci = i * 1.05 + 0.4, u = b * (0.15 + oran * (0.55 + (i % 3) * 0.12));
+    c.save();
+    c.translate(x + Math.cos(aci) * u, y + Math.sin(aci) * u + oran * oran * b * 0.3);
+    c.rotate(aci + oran * 4);
+    c.fillStyle = '#2a1a0c';
+    c.fillRect(-b * 0.12, -b * 0.05, b * 0.24, b * 0.1);
+    c.fillStyle = i % 2 ? '#d89b5c' : '#b77a42';
+    c.fillRect(-b * 0.1, -b * 0.03, b * 0.2, b * 0.06);
+    c.restore();
+  }
+  c.globalAlpha = 1;
+}
+
 // Boyasız zemin düz kalır; yaş boyada eğik çizgi, kurumuşta çapraz tarama.
 function desenCiz(c, kareler, b, kuru) {
   c.lineCap = 'round';
@@ -215,6 +308,17 @@ function tahtaHazirla(bolum, b, oran, tema) {
     if (tema) temaZeminIzi(alt.c, tema, x, y, b, k.no);
   });
 
+  // Köprüler: geçiş yönü, iki karşı komşunun açık olduğu yön.
+  let kopru = null;
+  if (bolum.kopru) {
+    kopru = {};
+    zeminler.forEach(function (k) {
+      if (!bolum.kopru[k.no]) return;
+      kopru[k.no] = zeminMi(k.x - 1, k.y) && zeminMi(k.x + 1, k.y);
+      kopruCiz(alt.c, k.x * b, k.y * b, b, kopru[k.no], 'saglam', null);
+    });
+  }
+
   // Duvarın yuvarlak köşesinin ardından masa değil zemin görünsün.
   duvarlar.forEach(function (k) {
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (d) {
@@ -282,7 +386,7 @@ function tahtaHazirla(bolum, b, oran, tema) {
     if (!duvarMi(k.x - 1, k.y)) ust.c.fillRect(x, y + r[0], kalin, b - r[0] - r[3]);
     if (!duvarMi(k.x + 1, k.y)) ust.c.fillRect(x + b - kalin, y + r[1], kalin, b - r[1] - r[2]);
   });
-  return { bolum: bolum, b: b, en: en, boy: boy, alt: alt.tuval, ust: ust.tuval, zeminMi: zeminMi };
+  return { bolum: bolum, b: b, en: en, boy: boy, alt: alt.tuval, ust: ust.tuval, zeminMi: zeminMi, kopru: kopru };
 }
 
 // sahne: { boya, renk, kare: {x, y}, bakis, goz, ezilme, kureler, zaman, yol, patlama, yuz } (tek parça çizim)
@@ -296,6 +400,7 @@ function tahtaCiz(c, hazir, sahne) {
   });
   const dolu = function (x, y) { return hazir.zeminMi(x, y) && sahne.boya.has(y * bolum.en + x); };
   boyaCiz(c, kareler, dolu, hazir.zeminMi, b, sahne.renk);
+  boyaliKopruler(c, hazir, kareler, sahne.renk, sahne.kirik);
   c.drawImage(hazir.ust, 0, 0, hazir.en, hazir.boy);
   (sahne.kureler || []).forEach(function (no) {
     kureCiz(c, b, (no % bolum.en + 0.5) * b, (Math.floor(no / bolum.en) + 0.5) * b, sahne.zaman || 0);
@@ -629,8 +734,18 @@ function uykuCiz(c, x, y, b, evre) {
 // ---- Katmanlar: tahta ve boya altta, küre/ok ortada, küp kendi küçük tuvalinde. ----
 // Kayarken yalnız küpün tuvali yer değiştirir; boya yalnız yeni karenin çevresinde yeniden çizilir.
 
+// Boyanmış köprüler boyanın üstüne yeniden çizilir: kütükler boya rengini alır, kırık olanlar çukurdur.
+function boyaliKopruler(c, hazir, kareler, renk, kirik) {
+  if (!hazir.kopru) return;
+  kareler.forEach(function (k) {
+    if (!(k.no in hazir.kopru)) return;
+    kopruCiz(c, k.x * hazir.b, k.y * hazir.b, hazir.b, hazir.kopru[k.no],
+      kirik && kirik.has(k.no) ? 'kirik' : 'saglam', renk);
+  });
+}
+
 // c üstünde, yalnız verilen kare aralığını yeniden boyar (tam çizimle aynı piksel).
-function boyaBolgesi(c, hazir, oran, boya, renk, x0, y0, x1, y1, kuru) {
+function boyaBolgesi(c, hazir, oran, boya, renk, x0, y0, x1, y1, kuru, kirik) {
   const b = hazir.b, en = hazir.bolum.en;
   const w = hazir.alt.width, h = hazir.alt.height;
   // Kenardaki karelerde tuvalin kenarına kadar gidilir.
@@ -655,7 +770,8 @@ function boyaBolgesi(c, hazir, oran, boya, renk, x0, y0, x1, y1, kuru) {
   const dolu = function (x, y) { return hazir.zeminMi(x, y) && boya.has(y * en + x); };
   boyaCiz(c, kareler, dolu, hazir.zeminMi, b, renk);
   if (kuru) kuruCiz(c, kareler.filter(function (k) { return kuru.has(k.no); }), b, renk);
-  if (BOYA_DESENI) desenCiz(c, kareler, b, kuru);
+  boyaliKopruler(c, hazir, kareler, renk, kirik);
+  if (BOYA_DESENI) desenCiz(c, kirik ? kareler.filter(function (k) { return !kirik.has(k.no); }) : kareler, b, kuru);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(hazir.ust, px, py, pw, ph, px, py, pw, ph);
   c.restore();
@@ -672,7 +788,7 @@ function TahtaGorunumu(kap, taban) {
   };
   const efekt = katman('efektKatmani'), kup = katman('kupKatmani');
   const bc = taban.getContext('2d'), ec = efekt.getContext('2d'), kc = kup.getContext('2d');
-  let hazir = null, oran = 1, renk = '', boyaAnahtari = '', cizili = new Set(), kirli = [], kupAnahtari = '', konum = '';
+  let hazir = null, oran = 1, renk = '', boyaAnahtari = '', cizili = new Set(), ciziliKirik = new Set(), kirli = [], kupAnahtari = '', konum = '';
 
   const boyutVer = function (t, en, boy) {
     t.style.width = en + 'px';
@@ -695,14 +811,22 @@ function TahtaGorunumu(kap, taban) {
       kup.style.transformOrigin = '0 0';
       renk = ''; boyaAnahtari = ''; kupAnahtari = ''; konum = ''; kirli = [];
       cizili = new Set();
+      ciziliKirik = new Set();
     },
     // Yeni kare eklendiyse yalnız çevresi; renk değişti ya da kare eksildiyse hepsi.
     // kuru: kurumuş (duvar olmuş) kareler; yalnız meydan okumada verilir.
-    boya: function (boya, yeniRenk, kuru) {
+    // kirik: kırılmış köprüler (yalnız köprülü haritada).
+    boya: function (boya, yeniRenk, kuru, kirik) {
       const yeni = [];
       boya.forEach(function (no) { if (!cizili.has(no)) yeni.push(no); });
       const anahtar = yeniRenk + (kuru ? kuru.size : '') + (BOYA_DESENI ? 'd' : '');
-      const hepsi = anahtar !== boyaAnahtari || cizili.size + yeni.length !== boya.size;
+      let hepsi = anahtar !== boyaAnahtari || cizili.size + yeni.length !== boya.size;
+      if (kirik || ciziliKirik.size) {
+        const simdiki = kirik || new Set();
+        ciziliKirik.forEach(function (no) { if (!simdiki.has(no)) hepsi = true; }); // onarıldı
+        simdiki.forEach(function (no) { if (!ciziliKirik.has(no)) yeni.push(no); });
+        ciziliKirik = new Set(simdiki);
+      }
       if (!hepsi && !yeni.length) return;
       const en = hazir.bolum.en;
       let x0 = 0, y0 = 0, x1 = en - 1, y1 = hazir.bolum.boy - 1;
@@ -714,7 +838,7 @@ function TahtaGorunumu(kap, taban) {
       renk = yeniRenk;
       boyaAnahtari = anahtar;
       cizili = new Set(boya);
-      boyaBolgesi(bc, hazir, oran, cizili, renk, x0, y0, x1, y1, kuru);
+      boyaBolgesi(bc, hazir, oran, cizili, renk, x0, y0, x1, y1, kuru, kirik);
     },
     // Küreler, ipucu yolu ve halka. Yalnız bir önceki çizimin yerleri silinir.
     efekt: function (s) {
@@ -735,6 +859,10 @@ function TahtaGorunumu(kap, taban) {
         yolCiz(ec, hazir, s.yol, s.zaman);
         kirli.push([0, 0, efekt.width, efekt.height]);
       }
+      (s.kiymiklar || []).forEach(function (k) {
+        kiymikCiz(ec, (k.no % en + 0.5) * b, (Math.floor(k.no / en) + 0.5) * b, b, k.oran);
+        isaretle(k.no, 1);
+      });
       if (s.patlama) {
         const p = s.patlama;
         ec.strokeStyle = GORUNUM.pirinc;

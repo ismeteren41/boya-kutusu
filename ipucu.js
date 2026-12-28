@@ -30,15 +30,29 @@ function ipucuAramasi(bolum, konum, boyali) {
   // Kaymaları baştan hesapla: her durağın hamleleri ve boyadığı bitler.
   const duraklar = [konum];
   const durakNo = new Map([[konum, 0]]);
+  const numarala = function (no) {
+    if (!durakNo.has(no)) { durakNo.set(no, duraklar.length); duraklar.push(no); }
+    return durakNo.get(no);
+  };
   const hamleler = [];
   for (let d = 0; d < duraklar.length; d++) {
     const liste = [];
     for (const yon in YONLER) {
       const s = kaydir(bolum, duraklar[d], yon);
       if (!s.gecilen.length) continue;
-      if (!durakNo.has(s.durak)) { durakNo.set(s.durak, duraklar.length); duraklar.push(s.durak); }
       const bit = bitler(s.gecilen);
-      liste.push({ yon: yon, durak: durakNo.get(s.durak), alt: bit[0], ust: bit[1] });
+      const hamle = { yon: yon, durak: numarala(s.durak), alt: bit[0], ust: bit[1] };
+      if (bolum.kopru) { // yoldaki köprü kırıksa hamle ondan önce biter
+        const kesik = [];
+        s.gecilen.forEach(function (no, i) {
+          if (!bolum.kopru[no]) return;
+          const k = bitler([no]), on = bitler(s.gecilen.slice(0, i));
+          kesik.push({ kAlt: k[0], kUst: k[1], alt: on[0], ust: on[1], yon: yon,
+            durak: i ? numarala(s.gecilen[i - 1]) : -1 });
+        });
+        if (kesik.length) hamle.kesik = kesik;
+      }
+      liste.push(hamle);
     }
     hamleler.push(liste);
   }
@@ -76,7 +90,13 @@ function ipucuAramasi(bolum, konum, boyali) {
       if (bas === katSonu) { katSonu = son; derinlik++; }
       const liste = hamleler[depo.durak[bas]];
       for (let i = 0; i < liste.length; i++) {
-        const h = liste[i];
+        let h = liste[i];
+        if (h.kesik) {
+          for (let k = 0; k < h.kesik.length; k++) {
+            if ((depo.alt[bas] & h.kesik[k].kAlt) | (depo.ust[bas] & h.kesik[k].kUst)) { h = h.kesik[k]; break; }
+          }
+          if (h.durak < 0) continue; // ilk kare kırık köprü: kımıldamaz
+        }
         const alt = depo.alt[bas] | h.alt, ust = depo.ust[bas] | h.ust;
         const ilk = bas === 0 ? i : depo.ilk[bas];
         if (alt === hepsi[0] && ust === hepsi[1]) return { hamle: derinlik, yon: ilkHamleler[ilk].yon };

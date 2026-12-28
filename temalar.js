@@ -10,7 +10,8 @@ const TEMALAR = [
     esyalar: ['capa', 'gemi', 'simit', 'marti', 'denizfeneri', 'sandik'] },
   { id: 'orman', simge: 'agac', masa: '#35501f', desen: 'rgba(200,230,140,0.17)', cukur: '#233714',
     duvar: '#27301a', duvarYan: '#151b0d', kenar: 'rgba(214,232,170,0.45)', zemin: '#e3e8d8', iz: '#93a878', sus: 'rgba(150,190,90,0.6)',
-    esyalar: ['agac', 'mantar', 'cam', 'sincap', 'palamut', 'kutuk'] },
+    esyalar: ['agac', 'mantar', 'cam', 'sincap', 'palamut', 'kutuk'],
+    yenilik: { id: 'kopru', harf: 'K' } }, // bölümün yeni mekaniği: bir kez bilgi kartı
   { id: 'col', simge: 'kaktus', masa: '#8a4a22', desen: 'rgba(255,214,150,0.22)', cukur: '#5c2f13',
     duvar: '#3d281b', duvarYan: '#23160e', kenar: 'rgba(250,220,175,0.48)', zemin: '#ece3d1', iz: '#bda480', sus: 'rgba(225,175,115,0.55)',
     esyalar: ['kaktus', 'gunes', 'tas', 'kaktus'] },
@@ -747,6 +748,51 @@ function temaBulutu(c, x, y, r, renk, yuz) {
 }
 
 // Hikâye kartının küçük resmi. no: bölüm (0'dan); renk: o yerin boyası.
+// Bilgi kartının resmi, iki kare: kare köprüden geçer; arkasında köprü kırılır.
+const YENILIK_RESIMLERI = {
+  kopru: function (c, T, en, boy, renk) {
+    const b = 36, y = (boy - b) / 2;
+    [0, 1].forEach(function (panel) {
+      const x0 = panel ? en - 6 - b * 3 : 6;
+      c.fillStyle = T.duvar;
+      c.beginPath();
+      kutuYolu(c, x0 - 5, y - 9, b * 3 + 10, b + 18, [7, 7, 7, 7]);
+      c.fill();
+      c.fillStyle = T.zemin;
+      c.fillRect(x0, y, b * 3, b);
+      c.fillStyle = renk; // karenin geçtiği yer
+      c.fillRect(x0, y + 1, b * (panel ? 3 : 0.7), b - 2);
+      kopruCiz(c, x0 + b, y, b, true, panel ? 'kirik' : 'saglam', renk);
+      c.save();
+      c.translate(x0, y);
+      kupCiz(c, b, { renk: renk, bakis: 'sag', kare: { x: panel ? 2 : 0.3, y: 0 } }); // ilkinde köprüye giriyor
+      c.restore();
+    });
+    // İki resim arasında ok.
+    c.strokeStyle = '#fffbe9';
+    c.lineWidth = 4;
+    c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(en / 2 - 8, boy / 2);
+    c.lineTo(en / 2 + 8, boy / 2);
+    c.moveTo(en / 2 + 2, boy / 2 - 6);
+    c.lineTo(en / 2 + 8, boy / 2);
+    c.lineTo(en / 2 + 2, boy / 2 + 6);
+    c.stroke();
+  }
+};
+
+function yenilikResmi(c, no, en, boy, renk) {
+  const T = TEMALAR[no];
+  c.save();
+  c.beginPath();
+  kutuYolu(c, 0, 0, en, boy, [10, 10, 10, 10]);
+  c.clip();
+  temaMasaCiz(c, T, en, boy);
+  YENILIK_RESIMLERI[T.yenilik.id](c, T, en, boy, renk);
+  c.restore();
+}
+
 // kapanis: yer yeniden boyandı, Gri Bulut uzaklaşıyor.
 function hikayeResmi(c, no, en, boy, renk, kapanis) {
   const T = TEMALAR[no];
