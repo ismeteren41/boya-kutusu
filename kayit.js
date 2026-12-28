@@ -27,9 +27,16 @@ function kayitDuzelt(ham) {
       if (adet) yeni.zor[tur.id][i] = adet;
     });
   });
-  yeni.son = sayi(eski.son, 0, 9, 0);
-  yeni.basladi = eski.basladi === true || yeni.son > 0 || Object.keys(yeni.yildiz).length > 0;
+  const son = sayi(eski.son, 0, 9, 0);
+  yeni.son = Math.min(son, acikBolumSayisi(yeni.yildiz, 10) - 1); // kilitli bölümde kalınmaz
+  yeni.basladi = eski.basladi === true || son > 0 || Object.keys(yeni.yildiz).length > 0;
   yeni.ogretici = eski.ogretici === true;
+  // Görülen hikâye kartları: 0-9 bölüm kartları, 'son' kapanış kartı.
+  yeni.hikaye = {};
+  const hikaye = eski.hikaye && typeof eski.hikaye === 'object' ? eski.hikaye : {};
+  ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'son'].forEach(function (ad) {
+    if (hikaye[ad] === true) yeni.hikaye[ad] = true;
+  });
   yeni.kureGoruldu = eski.kureGoruldu === true; // ilk küre mesajı bir kez gösterilir
   yeni.sayacGoruldu = eski.sayacGoruldu === true; // boya sayacı da bir kez anlatılır
   yeni.titresim = eski.titresim !== false; // eski kayıtta yok: açık gelir

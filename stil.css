@@ -629,3 +629,27 @@ html:lang(zh-Hans) .ust h2, html:lang(ja) .ust h2, html:lang(ko) .ust h2 { font-
 @media (orientation: landscape) and (max-height: 560px) {
   #yetenekDugmesi small { white-space: normal; text-align: left; }
 }
+
+/* ---- Yerler ve hikâye ---- */
+/* Masa: oyunun arkasında durağan tuval; kendi katmanında, yeniden boyanmaz. */
+#masaTuvali { position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; will-change: transform; pointer-events: none; }
+.oyunUst h2 { min-width: 0; max-width: 100%; }
+button#oyunBaslik { display: flex; justify-content: center; max-width: 100%; min-width: 0; padding: 0; background: transparent; color: var(--yazi); line-height: 1.1; text-align: center; font-size: 1rem; }
+button#oyunBaslik:disabled { cursor: default; }
+#hikaye { position: fixed; z-index: 3; top: 0; right: 0; bottom: 0; left: 0; display: flex; overflow: auto; padding: 14px; background: rgba(9, 16, 19, 0.6); cursor: pointer; }
+#hikaye .kart { padding: 16px 18px 18px; }
+#hikayeResmi { display: block; margin: 0 auto 8px; max-width: 100%; height: auto !important; }
+#hikaye h3 { margin: 0; color: var(--murekkep); font-size: 1.3rem; }
+#hikaye p { font-size: 1.1rem; line-height: 1.35; margin: 6px 0 10px; }
+#hikayeGiris:empty { display: none; }
+#hikayeDugmesi { min-width: 150px; min-height: 46px; font-size: 1.15rem; transform: rotate(-1.2deg); box-shadow: 0 4px 0 #9a6a10; }
+@media (max-height: 420px) {
+  #hikaye .kart { width: min(100%, 520px); padding: 10px 14px 12px; }
+  #hikayeResmi { width: 180px !important; margin-bottom: 4px; }
+  #hikaye p { font-size: 1rem; margin: 3px 0 6px; }
+}
+.secici .yer { display: block; max-width: 100%; min-height: 1.1em; font-size: 0.8rem; font-weight: 700; line-height: 1.1; color: var(--yazi); overflow-wrap: anywhere; hyphens: auto; }
+.secici button.kilitli { cursor: default; }
+#kilitMesaji { min-height: 1.4em; margin-bottom: auto; text-align: center; font-weight: 700; flex-shrink: 0; position: sticky; bottom: 0; }
+#kilitMesaji:not(:empty) { align-self: center; padding: 4px 14px; background: var(--kraft); color: var(--murekkep); transform: rotate(-1deg); }
+#bolumSecici { margin-bottom: 0; }

@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Boya Kutusu</title>
+  <title>Paint Box</title>
   <meta name="description" content="Kareyi kaydır, kutunun her yerini boya. Sakin bir bulmaca oyunu. A calm sliding paint puzzle.">
   <meta name="theme-color" content="#1c4638">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Boya Kutusu">
+  <meta name="apple-mobile-web-app-title" content="Paint Box">
   <!-- https://ismeteren41.github.io/boya-kutusu/ yerine paketle.ps1 gerçek adresi yazar; paylaşım önizlemesi tam adres ister. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Boya Kutusu">
+  <meta property="og:title" content="Paint Box">
   <meta property="og:description" content="Kareyi kaydır, kutunun her yerini boya. Sakin bir bulmaca oyunu.">
   <meta property="og:url" content="https://ismeteren41.github.io/boya-kutusu/">
   <meta property="og:image" content="https://ismeteren41.github.io/boya-kutusu/paylasim.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Boya Kutusu">
+  <meta name="twitter:title" content="Paint Box">
   <meta name="twitter:description" content="Kareyi kaydır, kutunun her yerini boya. Sakin bir bulmaca oyunu.">
   <meta name="twitter:image" content="https://ismeteren41.github.io/boya-kutusu/paylasim.png">
   <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
@@ -54,6 +54,7 @@
       <h2 data-baslik="bolumler"></h2>
     </div>
     <nav id="bolumSecici" class="secici" data-etiket="bolumler"></nav>
+    <p id="kilitMesaji" role="status"></p>
   </main>
 
   <main id="ekran-zor" class="ekran" hidden>
@@ -125,9 +126,10 @@
   </main>
 
   <main id="ekran-oyun" class="ekran" hidden>
+    <canvas id="masaTuvali" aria-hidden="true" hidden></canvas>
     <div class="ust oyunUst">
       <button type="button" class="simgeli" data-git="menu" data-etiket="menu"><i data-simge="menu"></i></button>
-      <h2 id="oyunBaslik"></h2>
+      <h2><button type="button" id="oyunBaslik"></button></h2>
       <div class="ustSag">
         <button type="button" class="simgeli yalnizBolum" id="bolumDugmesi" data-etiket="bolumler"><i data-simge="bolumler"></i></button>
         <button type="button" class="simgeli yalnizBolum" id="muzikDugmesi" data-etiket="muzik"><i data-simge="muzik"></i></button>
@@ -207,6 +209,16 @@
     </div>
   </main>
 
+  <div id="hikaye" role="dialog" aria-modal="true" aria-labelledby="hikayeBaslik" aria-describedby="hikayeYazi" hidden>
+    <div class="kart">
+      <canvas id="hikayeResmi" aria-hidden="true"></canvas>
+      <h3 id="hikayeBaslik"></h3>
+      <p id="hikayeGiris"></p>
+      <p id="hikayeYazi"></p>
+      <button type="button" id="hikayeDugmesi" class="ana"></button>
+    </div>
+  </div>
+
   <div id="soru" role="alertdialog" aria-modal="true" aria-labelledby="soruYazisi" hidden>
     <div class="kart">
       <p id="soruYazisi"></p>
@@ -224,6 +236,7 @@
   <script src="ses.js"></script>
   <script src="ipucu.js"></script>
   <script src="cizim.js"></script>
+  <script src="temalar.js"></script>
   <script src="susler.js"></script>
   <script src="yuz.js"></script>
   <script src="kutlama.js"></script>

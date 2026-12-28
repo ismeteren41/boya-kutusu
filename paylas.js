@@ -38,7 +38,7 @@ function paylas(dugme, yazi) {
     } else eskiYol();
   };
   if (navigator.share) {
-    navigator.share({ title: metin('baslik'), text: yazi, url: adres }).catch(function (hata) {
+    navigator.share({ title: OYUN_ADI, text: yazi, url: adres }).catch(function (hata) {
       if (hata.name !== 'AbortError') kopyala(); // vazgeçtiyse bir şey yapma
     });
   } else kopyala();

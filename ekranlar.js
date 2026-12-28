@@ -6,6 +6,7 @@ let yol = []; // "Geri" için: hangi ekranlardan geldik
 
 function ekranAc(ad, geriDonus) {
   if (ekran === 'oyun' && ad !== 'oyun') oyundanAyril();
+  if (ad !== 'oyun') hikayeGizle();
   if (ad === 'menu') yol = [];
   else if (!geriDonus && ad !== ekran) yol.push(ekran);
   ekran = ad;
@@ -15,6 +16,7 @@ function ekranAc(ad, geriDonus) {
   ekranYenile();
   if (ad === 'oyun') boyutla();
   odakla();
+  if (ad === 'oyun') hikayeBak();
   if (ad === 'zor' && !kayit.zorGoruldu) { // ilk girişte kural bir kez anlatılır
     kayit.zorGoruldu = true;
     kayitYaz();
@@ -41,8 +43,7 @@ function odakla() {
 }
 
 function bolumeGit(no) {
-  bolumAc(no);
-  ekranAc('oyun');
+  if (bolumAc(no)) ekranAc('oyun');
 }
 
 // Oyna / Devam et: yeni oyuncu önce alıştırmaya gider.
@@ -59,9 +60,63 @@ function oynaBasildi() {
 function ogreticiAc(menuden) {
   ekranAc('oyun');
   Ogretici.basla(menuden);
+  hikayeGizle();
   boyutla();
   $('sahne').focus();
 }
+
+// ---- Hikâye kartı: bölüm ilk açılınca tahtanın üstünde. ----
+
+let hikayeAcik = null; // açık kart: bölüm (0'dan) ya da 'son'
+
+// Oyun ekranında gösterilmemiş bir kart varsa açar.
+function hikayeBak() {
+  if (ekran !== 'oyun' || mod !== 'bolum' || !bolum) return;
+  if (!$('bitisPaneli').hidden) {
+    if (sira === BOLUMLER.length - 1 && !kayit.hikaye.son) hikayeAc('son');
+  } else if (!kayit.hikaye[sira]) hikayeAc(sira);
+}
+
+function hikayeAc(no) {
+  hikayeAcik = no;
+  dokunma = null;
+  const son = no === 'son';
+  const c = tuvalKur($('hikayeResmi'), 260, 112, 0);
+  hikayeResmi(c, no, 260, 112, RENKLER[son ? kayit.renk : no + 1]);
+  $('hikayeBaslik').textContent = metin('yer' + (son ? BOLUMLER.length : no + 1));
+  $('hikayeGiris').textContent = no === 0 ? metin('hikayeGiris') : '';
+  $('hikayeYazi').textContent = metin(son ? 'hikayeSon' : 'hikaye' + (no + 1));
+  $('hikayeDugmesi').textContent = metin(son ? 'anladim' : 'basla');
+  $('ekran-oyun').inert = true;
+  $('hikaye').hidden = false;
+  $('hikaye').scrollTop = 0;
+  $('hikayeDugmesi').focus({ preventScroll: true });
+}
+
+// Görülmüş saymadan kaldırır (ekran değişince).
+function hikayeGizle() {
+  if (hikayeAcik === null) return;
+  hikayeAcik = null;
+  $('hikaye').hidden = true;
+  $('ekran-oyun').inert = false;
+}
+
+function hikayeKapat() {
+  if (hikayeAcik === null) return;
+  kayit.hikaye[hikayeAcik] = true;
+  kayitYaz();
+  hikayeGizle();
+  kupYuzu.girdi = performance.now();
+  odakla();
+}
+
+// Düğme ya da ekranın herhangi bir yeri.
+$('hikaye').addEventListener('click', function () { Ses.cal('tik'); hikayeKapat(); });
+$('oyunBaslik').addEventListener('click', function () {
+  if (mod !== 'bolum' || animasyon || Kutlama.suruyor()) return;
+  Ses.cal('tik');
+  hikayeAc(sira);
+});
 
 // ---- Çizimler ----
 
@@ -101,10 +156,17 @@ function damla(renk) {
 function renkAdi(no) { return metin('renk' + no); }
 
 // Bölümün küçük teneke kutusu: gerçek haritası; bitmişse oyuncunun rengine boyalı.
-function kucukHarita(tuval_, bolum_, boyali) {
-  const b = (window.innerHeight > 700 ? (window.innerWidth > 900 ? 118 : 90) : 68) / Math.max(bolum_.en, bolum_.boy + 0.4);
-  const hazir = tahtaHazirla(bolum_, b, pikselOrani());
+function kutuBoyu() { return window.innerHeight > 700 ? (window.innerWidth > 900 ? 118 : 90) : 68; }
+function kucukHarita(tuval_, bolum_, boyali, tema) {
+  const b = kutuBoyu() / Math.max(bolum_.en, bolum_.boy + 0.4);
+  const hazir = tahtaHazirla(bolum_, b, pikselOrani(), tema);
   const c = tuvalKur(tuval_, hazir.en, hazir.boy, 3);
+  if (tema) { // yerin masası kutunun altında görünür
+    c.fillStyle = tema.masa;
+    c.beginPath();
+    kutuYolu(c, -3, -3, hazir.en + 6, hazir.boy + 6, [7, 7, 7, 7]);
+    c.fill();
+  }
   c.drawImage(hazir.alt, 0, 0, hazir.en, hazir.boy);
   if (boyali) {
     const kareler = bolum_.zemin.map(function (n) { return { x: n % bolum_.en, y: Math.floor(n / bolum_.en), no: n }; });
@@ -121,15 +183,60 @@ function bolumKutusu(islev) {
   const dugme = document.createElement('button');
   dugme.type = 'button';
   dugme.innerHTML = '<b></b><canvas aria-hidden="true"></canvas><span class="sira"></span>';
-  dugme.addEventListener('click', function () { Ses.cal('tik'); islev(); });
+  dugme.addEventListener('click', function () {
+    if (dugme.getAttribute('aria-disabled') !== 'true') Ses.cal('tik');
+    islev();
+  });
   return dugme;
 }
 
+// Kilitli kutu: kapağı kapalı, bantlı ve kilitli. Haritası da yeri de görünmez; boyu hep aynı.
+function kapaliKutu(tuval_) {
+  const s = kutuBoyu() * 0.92;
+  const c = tuvalKur(tuval_, s, s, 3);
+  const kutu = function (x, y, en, boy, r, renk) {
+    c.fillStyle = renk;
+    c.beginPath();
+    kutuYolu(c, x, y, en, boy, [r, r, r, r]);
+    c.fill();
+  };
+  kutu(0, s * 0.05, s, s * 0.95, s * 0.13, GORUNUM.duvarYan);
+  kutu(0, 0, s, s * 0.93, s * 0.13, '#56635f');
+  kutu(s * 0.09, s * 0.08, s * 0.82, s * 0.77, s * 0.08, '#44524e');
+  [[0.07, 0.07], [0.93, 0.07], [0.07, 0.86], [0.93, 0.86]].forEach(function (v) { daire(c, v[0] * s, v[1] * s, s * 0.025, '#c3ccc4'); });
+  c.save(); // maskeleme bandı
+  c.translate(s / 2, s * 0.47);
+  c.rotate(-0.6);
+  c.fillStyle = 'rgba(217,196,154,0.95)';
+  c.fillRect(-s * 0.56, -s * 0.11, s * 1.12, s * 0.22);
+  c.restore();
+  c.strokeStyle = GORUNUM.murekkep;
+  c.lineWidth = s * 0.085;
+  c.beginPath();
+  c.arc(s / 2, s * 0.43, s * 0.13, Math.PI, Math.PI * 2);
+  c.lineTo(s * 0.63, s * 0.5);
+  c.moveTo(s * 0.37, s * 0.43);
+  c.lineTo(s * 0.37, s * 0.5);
+  c.stroke();
+  c.strokeStyle = '#d6dcd6';
+  c.lineWidth = s * 0.04;
+  c.stroke();
+  kutu(s * 0.29, s * 0.46, s * 0.42, s * 0.31, s * 0.06, GORUNUM.murekkep);
+  kutu(s * 0.315, s * 0.485, s * 0.37, s * 0.26, s * 0.045, GORUNUM.pirinc);
+  daire(c, s / 2, s * 0.59, s * 0.045, GORUNUM.murekkep);
+  c.fillStyle = GORUNUM.murekkep;
+  c.fillRect(s * 0.482, s * 0.59, s * 0.036, s * 0.09);
+}
+
 // Kutunun içini yazar. gozluk: henüz kazanılmamış gözlük ödülü (yoksa null).
-function kutuDoldur(dugme, no, bolum_, yildiz, gozluk) {
+function kutuDoldur(dugme, no, bolum_, yildiz, gozluk, tema, kilitli) {
   const resim = dugme.children[1];
-  const anahtar = [yildiz > 0, kayit.renk, pikselOrani(), window.innerHeight > 700, window.innerWidth > 900, kayit.desen].join();
-  if (resim.dataset.cizim !== anahtar) { kucukHarita(resim, bolum_, yildiz > 0); resim.dataset.cizim = anahtar; }
+  const anahtar = [yildiz > 0, kayit.renk, pikselOrani(), window.innerHeight > 700, window.innerWidth > 900, kayit.desen, !!kilitli].join();
+  if (resim.dataset.cizim !== anahtar) {
+    if (kilitli) kapaliKutu(resim);
+    else kucukHarita(resim, bolum_, yildiz > 0, tema);
+    resim.dataset.cizim = anahtar;
+  }
   boyaliYazi(dugme.children[0], String(no + 1), { b: 3.5, renk: GORUNUM.murekkep, dil: dil });
   const sira_ = dugme.children[2];
   sira_.innerHTML = yildiz ? yildizSimgeleri(yildiz, 3) : '';
@@ -140,22 +247,53 @@ function kutuDoldur(dugme, no, bolum_, yildiz, gozluk) {
 function seciciCiz() {
   const kutu = $('bolumSecici');
   if (!kutu.children.length) {
-    BOLUMLER.forEach(function (_, i) { kutu.appendChild(bolumKutusu(function () { bolumeGit(i); })); });
+    BOLUMLER.forEach(function (_, i) {
+      const dugme = bolumKutusu(function () {
+        if (bolumAcik(kayit.yildiz, i, BOLUMLER.length)) { bolumeGit(i); return; }
+        Ses.cal('engel');
+        kilitSoyle();
+      });
+      const yer = document.createElement('small');
+      yer.className = 'yer';
+      dugme.appendChild(yer);
+      kutu.appendChild(dugme);
+    });
   }
+  $('kilitMesaji').textContent = '';
   Array.from(kutu.children).forEach(function (dugme, i) {
     const yildiz = kayit.yildiz[i] || 0;
+    const kilitli = !bolumAcik(kayit.yildiz, i, BOLUMLER.length);
+    dugme.classList.toggle('kilitli', kilitli);
+    dugme.setAttribute('aria-disabled', kilitli);
+    dugme.children[3].textContent = kilitli ? '' : metin('yer' + (i + 1));
+    if (kilitli) {
+      kutuDoldur(dugme, i, null, 0, null, null, true);
+      dugme.classList.remove('odullu');
+      dugme.setAttribute('aria-current', false);
+      dugme.setAttribute('aria-label', metin('bolumEtiket', { n: i + 1 }) + ', ' + metin('kilitli') + '. ' + kilitSozu());
+      return;
+    }
     const odul = yildiz < 3;
     const g = GOZLUKLER.find(function (g) { return !g.zor && g.bolum === i + 1 && !gozlukKazanildi(g, kayit.yildiz, kayit.zor); });
-    kutuDoldur(dugme, i, bolumOku(BOLUMLER[i].harita), yildiz, g);
+    kutuDoldur(dugme, i, bolumOku(BOLUMLER[i].harita), yildiz, g, TEMALAR[i]);
     dugme.style.setProperty('--renk', odul ? RENKLER[i + 1] : 'transparent');
     dugme.classList.toggle('odullu', odul);
     dugme.setAttribute('aria-current', i === kayit.son);
-    const parcalar = [metin('bolumEtiket', { n: i + 1 })];
+    const parcalar = [metin('bolumEtiket', { n: i + 1 }), metin('yer' + (i + 1))];
     if (yildiz) parcalar.push(metin('bolumYildiz', { n: yildiz }));
     if (odul) parcalar.push(metin('bolumOdul', { renk: renkAdi(i + 1) }));
     if (g) parcalar.push(gozlukAdi(g.id));
     dugme.setAttribute('aria-label', parcalar.join(', '));
   });
+}
+
+// Şimdi bitirilmesi gereken bölüm: açık olanların sonuncusu.
+function kilitSozu() { return metin('kilitOnce', { n: acikBolumSayisi(kayit.yildiz, BOLUMLER.length) }); }
+let kilitSuresi = null;
+function kilitSoyle() {
+  $('kilitMesaji').textContent = kilitSozu();
+  clearTimeout(kilitSuresi);
+  kilitSuresi = setTimeout(function () { $('kilitMesaji').textContent = ''; }, 2600);
 }
 
 // Meydan okuma ekranı: her tür bir başlık, kuralı ve bölüm kutuları.
@@ -397,6 +535,7 @@ function ilerlemeyiSifirla() {
   durum = undefined;
   mod = 'bolum';
   sira = 0;
+  masaOlcusu = '';
   sekme = 'renk';
   $('bitisPaneli').hidden = true;
   giyimUygula();
@@ -455,7 +594,7 @@ $('desenDugmesi').addEventListener('click', function () {
 // Dil ya da ekran değişince görünen her şeyi yeniden yazar.
 function ekranYenile() {
   document.documentElement.lang = DIL_KODLARI[dil] || dil;
-  document.title = metin('baslik');
+  document.title = OYUN_ADI;
   document.querySelectorAll('[data-metin]').forEach(function (oge) {
     oge.textContent = metin(oge.dataset.metin);
   });
@@ -476,7 +615,7 @@ function ekranYenile() {
   $('dolapDugmesi').textContent =
     metin('dolapSayi', { n: acikRenkler(kayit.yildiz).length + acikGozlukler(kayit.yildiz, kayit.zor).length - 1,
       toplam: RENKLER.length + GOZLUKLER.length });
-  $('baslikYazisi').textContent = metin('baslik');
+  $('baslikYazisi').textContent = OYUN_ADI;
   $('paylasDugmesi').textContent = metin('gonder');
   if (ekran === 'bolumler') seciciCiz();
   if (ekran === 'zor') zorCiz();
@@ -499,23 +638,17 @@ function dilSec(yeni) {
   Ses.cal('tik');
 }
 
-// ---- Menü vitrini: boyayla yazılmış başlık ve kendi kendine oynayan küçük tahta. ----
+// ---- Menü vitrini: boyayla yazılmış ad ve kaldığı bölümde gezinen küçük tahta. ----
 
-const VITRIN_BOLUMU = 3;
-const vitrin = { kimlik: 0, bolum: null, hamleler: [], baslikBasi: 0 };
+const vitrin = { kimlik: 0, bolum: null, hamleler: [], baslikBasi: 0, sira: -1 };
 
-// Karenin izleyeceği yol bir kez hesaplanır.
-(function () {
-  const b = bolumOku(BOLUMLER[VITRIN_BOLUMU].harita);
-  const d = durumOlustur(b);
-  while (!kazandiMi(b, d)) {
-    const yon = ipucuHemen(b, d.konum, d.boyali).yon;
-    const eski = d.konum;
-    const sonuc = hamleYap(b, d, yon);
-    vitrin.hamleler.push({ yon: yon, yol: [eski].concat(sonuc.gecilen) });
-  }
-  vitrin.bolum = b;
-})();
+// Kaldığı bölümün haritası; çözümü göstermeyen kısa gezinti (kurallar.js).
+function vitrinHazirla() {
+  if (vitrin.sira === kayit.son) return;
+  vitrin.sira = kayit.son;
+  vitrin.bolum = bolumOku(BOLUMLER[vitrin.sira].harita);
+  vitrin.hamleler = gezinti(vitrin.bolum, 7 + vitrin.sira);
+}
 
 // Tuvali CSS boyuna ve ekranın piksel oranına göre kurar.
 function tuvalKur(tuval, en, boy, pay) {
@@ -531,34 +664,25 @@ function tuvalKur(tuval, en, boy, pay) {
 
 function vitrinAc() {
   cancelAnimationFrame(vitrin.kimlik);
+  vitrinHazirla();
   const genis = window.innerWidth >= 820 && window.innerHeight > 560;
   // Yan tutulan telefon: başlık ve tahta solda, düğmeler sağda (stil.css ile aynı koşul).
   const yatay = window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
   const alan = genis ? Math.min(500, window.innerWidth - 420)
     : yatay ? Math.min(420, window.innerWidth - 360) : Math.min(window.innerWidth - 36, 420);
-  const harfler = baslikKareleri([metin('baslik1'), metin('baslik2')].map(function (k) {
-    return k.toLocaleUpperCase('en'); // harf kümesinde noktalı İ yok
-  }));
-  let hb = 0, baslikC, yaziEn = 0, yaziBoy = 0;
-  if (harfler) {
-    hb = Math.max(4, Math.min(genis ? 15 : 10, Math.floor(alan / (harfler.en + 3.5)),
-      yatay ? Math.floor(window.innerHeight / 36) : 99));
-    baslikC = tuvalKur($('baslikTuvali'), harfler.en * hb, harfler.boy * hb, Math.ceil(hb * 1.7));
-  } else { // karelerle yazılamayan dil: düz, kalın yazı
-    yaziEn = Math.min(alan - 24, genis ? 400 : 260);
-    yaziBoy = Math.round(yaziEn * (yatay ? 0.3 : 0.36));
-    baslikC = tuvalKur($('baslikTuvali'), yaziEn, yaziBoy, 10);
-    baslikMetniCiz(baslikC, metin('baslik'), yaziEn, yaziBoy, RENKLER[kayit.renk]);
-  }
-  // Kısa ekranda küçük tahta, düğmeler ve başlıktan kalan yere sığar.
+  const harfler = baslikKareleri(OYUN_ADI.toUpperCase().split(' '));
+  const hb = Math.max(4, Math.min(genis ? 15 : 10, Math.floor(alan / (harfler.en + 3.5)),
+    yatay ? Math.floor(window.innerHeight / 36) : 99));
+  const baslikC = tuvalKur($('baslikTuvali'), harfler.en * hb, harfler.boy * hb, Math.ceil(hb * 1.7));
+  // Tahta, düğmeler ve başlıktan kalan yere sığar; yer yoksa hiç çizilmez, düğmeler itilmez.
   const artan = genis ? window.innerHeight - 330
     : window.innerHeight - $('baslikTuvali').offsetHeight - 60 -
       (yatay ? 0 : document.querySelector('#ekran-menu .yan').offsetHeight);
-  const tb = Math.max(yatay ? 12 : 18, Math.min(genis ? 52 : 34,
-    Math.floor(artan / (vitrin.bolum.boy + 0.4)) || 18));
+  const tb = Math.floor(Math.min(genis ? 52 : 34, artan / (vitrin.bolum.boy + 0.4), alan / vitrin.bolum.en));
+  $('vitrinKabi').hidden = tb < 8;
   if (!vitrin.gorunum) vitrin.gorunum = TahtaGorunumu($('vitrinKabi'), $('vitrinTuvali'));
   const g = vitrin.gorunum;
-  g.kur(vitrin.bolum, tb, pikselOrani());
+  g.kur(vitrin.bolum, Math.max(8, tb), pikselOrani(), TEMALAR[vitrin.sira]);
   const renk = RENKLER[kayit.renk];
   const basla = performance.now();
   if (!vitrin.baslikBasi) vitrin.baslikBasi = basla; // başlık yalnız ilk açılışta boyanır
@@ -581,21 +705,20 @@ function vitrinAc() {
       bakis_ = h.yon;
       olay.kayma = { yon: h.yon, uzunluk: h.yol.length - 1 };
     }
-    if (!h) olay.bitis = 3;
     g.boya(boya, renk);
     g.kup(kare, { renk: renk, bakis: bakis_, yuz: yuzHesapla(olay, simdi, azHareket.matches) });
   };
 
   if (azHareket.matches) { // hareketsiz: yarısı boyanmış bir an
-    if (harfler) baslikCiz(baslikC, harfler, hb, renk, 1);
+    baslikCiz(baslikC, harfler, hb, renk, 1);
     kareCizimi(Math.ceil(vitrin.hamleler.length * 0.6), 0, 0);
     return;
   }
-  let son = 0, baslikBitti = !harfler, oncekiAdim = '';
+  let son = 0, baslikBitti = false, oncekiAdim = '';
   const dongu = function (simdi) {
     if (ekran !== 'menu') return; // görünmeyince durur
     vitrin.kimlik = requestAnimationFrame(dongu);
-    // Her hamle 900 ms (320 ms'si kayma); sonunda boyalı tahta biraz bekler.
+    // Her hamle 900 ms (320 ms'si kayma); sonunda biraz bekler, baştan alır.
     const tur = vitrin.hamleler.length * 900 + 2200;
     const t = Math.max(0, simdi - basla) % tur;
     const adim = Math.min(vitrin.hamleler.length, Math.floor(t / 900));

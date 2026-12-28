@@ -46,7 +46,9 @@ function tahtaAc(tanim, yeniMod) {
   boyutla();
 }
 
+// Kilitli bölüm hiçbir yoldan açılmaz: false döner.
 function bolumAc(yeniSira) {
+  if (!bolumAcik(kayit.yildiz, yeniSira, BOLUMLER.length)) return false;
   sira = yeniSira;
   kayit.son = sira;
   kayit.basladi = true;
@@ -60,6 +62,15 @@ function bolumAc(yeniSira) {
   if (sayacMesaji) kayit.sayacGoruldu = true;
   kayitYaz();
   tahtaAc(BOLUMLER[sira], 'bolum');
+  hikayeBak();
+  return true;
+}
+
+// Biten bölüm yeniden oynanınca "kaldığı yer" yine o bölümdür.
+function sonBurasi() {
+  if (mod !== 'bolum' || kayit.son === sira) return;
+  kayit.son = sira;
+  kayitYaz();
 }
 
 // Meydan okuma bölümü: kayıttaki "son" ve normal yıldızlar değişmez.
@@ -116,6 +127,7 @@ function bastanBasla() {
 }
 
 function yenidenBaslat() {
+  sonBurasi();
   bastanBasla();
   Ses.cal('bastan');
   if (mod === 'ogretici') Ogretici.geriAlindi();
@@ -125,6 +137,7 @@ function geriAlHamle() {
   if (mod === 'zor') return; // meydan okumada geri alma yok
   animasyonuKes();
   if (!geriAl(durum)) { guncelle(); return; }
+  sonBurasi();
   patlama = null;
   kupYuzu = { girdi: performance.now() };
   Ses.cal('geriAl');
@@ -313,6 +326,7 @@ function bitir(sessiz) {
   const onceki = tablo[sira] || 0;
   const eskiGozlukler = acikGozlukler(kayit.yildiz, kayit.zor);
   tablo[sira] = Math.max(yildiz, onceki);
+  if (mod === 'bolum') kayit.son = sonrakiSon(kayit.yildiz, sira, BOLUMLER.length);
   kayitYaz();
   kupYuzu.bitis = yildiz;
   // Kayıt yukarıda yazıldı: kutlama yarıda kalsa da ödül kaybolmaz.
@@ -360,6 +374,7 @@ function paneliAc(odakla_, canli) {
   $('bitisPaneli').hidden = false;
   $('bitisPaneli').scrollTop = 0;
   if (odakla_) (sonuc3.yeniRenk ? $('kullanDugmesi') : $('sonrakiDugmesi')).focus({ preventScroll: true });
+  hikayeBak(); // 10. bölüm ilk bitince kapanış kartı panelin üstünde
 }
 
 // Panel yazıları ayrı durur: dil ya da renk değişince yeniden yazılır.
@@ -474,8 +489,10 @@ function nitelik(oge, ad, deger) { if (oge.getAttribute(ad) !== String(deger)) o
 // Yazıları, sayacı ve tahtayı yeniler (kayarken her karede değil).
 function guncelle() {
   const boya = gorunenBoya();
-  boyaliYazi($('oyunBaslik'), mod === 'ogretici' ? metin('alistirma') : metin('bolumNo', { n: sira + 1 }),
-    { b: 4, renk: '#e9e7da', dil: dil, enCok: basligaKalan });
+  const baslik = mod === 'ogretici' ? metin('alistirma')
+    : mod === 'zor' ? metin('bolumNo', { n: sira + 1 }) : (sira + 1) + ' · ' + metin('yer' + (sira + 1));
+  boyaliYazi($('oyunBaslik'), baslik, { b: 4, renk: '#e9e7da', dil: dil, enCok: basligaKalan });
+  if ($('oyunBaslik').disabled !== (mod !== 'bolum')) $('oyunBaslik').disabled = mod !== 'bolum';
   sayacCiz(boya.size);
   const geriYok = durum.gecmis.length === 0;
   if ($('geriAlDugmesi').disabled !== geriYok) $('geriAlDugmesi').disabled = geriYok;
@@ -612,12 +629,73 @@ function boyutla(zorla) {
     dokunmatik ? 128 : 76))); // telefon ve tablette tahta alanı sonuna kadar kullanır
   if (Math.abs(kalan - basligaKalan) > 1) { basligaKalan = kalan; guncelle(); }
   // Ölçü aynıysa yeniden kurulmaz: oyun sırasında yazı satırı oynayınca takılma olmasın.
-  const olcu = [kareBoyu, pikselOrani(), bolum.zemin.join()].join('|');
+  const tema = oyunTemasi();
+  const olcu = [kareBoyu, pikselOrani(), bolum.zemin.join(), tema && tema.id].join('|');
   if (zorla || olcu !== tahtaOlcusu || gorunum.hazir().bolum !== bolum) {
     tahtaOlcusu = olcu;
-    gorunum.kur(bolum, kareBoyu, pikselOrani());
+    gorunum.kur(bolum, kareBoyu, pikselOrani(), tema);
   }
+  masaCiz(tema);
   ciz(gorunenBoya());
+}
+
+// Yerin görünüşü yalnız ana bölümlerde; alıştırma ve meydan okuma atölyede kalır.
+function oyunTemasi() { return mod === 'bolum' ? TEMALAR[sira] : null; }
+
+// Masa: ekranın tamamını kaplayan durağan tuval. Yalnız yer ya da ölçü değişince çizilir.
+let masaOlcusu = '';
+function masaCiz(tema) {
+  const tuval_ = $('masaTuvali'), ekran_ = $('ekran-oyun');
+  if (tuval_.hidden === !!tema) tuval_.hidden = !tema;
+  [['--cukur', tema && tema.cukur], ['--soluk', tema && '#e9ece4']].forEach(function (d) {
+    if (d[1]) ekran_.style.setProperty(d[0], d[1]); else ekran_.style.removeProperty(d[0]);
+  });
+  if (!tema) { masaOlcusu = ''; return; }
+  const W = window.innerWidth, H = window.innerHeight, oran = Math.min(2, pikselOrani());
+  const s = $('sahne').getBoundingClientRect(), dis = ekran_.getBoundingClientRect();
+  const hazir = gorunum.hazir();
+  const anahtar = [tema.id, W, H, oran, Math.round(s.left), Math.round(s.top), Math.round(s.width), Math.round(s.height), hazir.en, hazir.boy].join();
+  if (anahtar === masaOlcusu) return;
+  masaOlcusu = anahtar;
+  tuval_.width = Math.ceil(W * oran);
+  tuval_.height = Math.ceil(H * oran);
+  const c = tuval_.getContext('2d');
+  c.setTransform(oran, 0, 0, oran, 0, 0);
+  temaMasaCiz(c, tema, W, H);
+  esyaYerleri(s, dis, hazir.en, hazir.boy, W, H).forEach(function (y, i) {
+    esyaCiz(c, tema.esyalar[i], y.x, y.y, y.boyu);
+  });
+}
+
+// Tahtanın çevresinde boş kalan yerlere en çok dört eşya; yer yoksa hiç.
+function esyaYerleri(s, dis, en, boy, W, H) {
+  const sol = s.left + (s.width - en) / 2, ust = s.top + (s.height - boy) / 2;
+  const yerler = [];
+  const koy = function (x, y, boyu) { if (boyu >= 34 && yerler.length < 4) yerler.push({ x: x, y: y, boyu: boyu }); };
+  const kenar = dis.left; // geniş ekranda oyunun iki yanı
+  if (kenar >= 90) {
+    const b = Math.min(170, kenar * 0.7);
+    koy((kenar - b) / 2, H * 0.6, b);
+    koy(W - (kenar + b) / 2, H * 0.22, b);
+    koy((kenar - b * 0.7) / 2, H * 0.2, b * 0.7);
+    koy(W - (kenar + b * 0.7) / 2, H * 0.68, b * 0.7);
+    return yerler;
+  }
+  const dikey = ust - s.top, yatay = sol - s.left;
+  if (dikey >= yatay) { // üstte ve altta şerit
+    const b = Math.min(96, dikey - 8);
+    koy(s.left + s.width * 0.07, ust + boy + (dikey - b) / 2, b);
+    koy(s.right - s.width * 0.07 - b, s.top + (dikey - b) / 2, b);
+    koy(s.left + s.width * 0.16, s.top + (dikey - b * 0.8) / 2, b * 0.8);
+    koy(s.right - s.width * 0.16 - b * 0.8, ust + boy + (dikey - b * 0.8) / 2, b * 0.8);
+  } else { // iki yanda şerit
+    const b = Math.min(96, yatay - 6);
+    koy(s.left + (yatay - b) / 2, s.top + s.height * 0.62, b);
+    koy(s.right - (yatay + b) / 2, s.top + s.height * 0.12, b);
+    koy(s.left + (yatay - b * 0.8) / 2, s.top + s.height * 0.14, b * 0.8);
+    koy(s.right - (yatay + b * 0.8) / 2, s.top + s.height * 0.66, b * 0.8);
+  }
+  return yerler;
 }
 
 // Karenin o an ızgaradaki yeri (kayarken iki kare arasında).
@@ -705,6 +783,15 @@ document.addEventListener('keydown', function (olay) {
   const tus = olay.key.toLowerCase();
   if (!$('soru').hidden) { // soru açıkken oyun tuşları işlemez; Esc vazgeçer
     if (tus === 'escape') { olay.preventDefault(); soruKapat(); }
+    return;
+  }
+  if (hikayeAcik !== null) { // kartı kapatan tuş hamle yapmaz
+    if (TUSLAR[tus] || ['enter', ' ', 'escape', 'z', 'r', 'f'].includes(tus)) {
+      olay.preventDefault();
+      if (olay.repeat) return;
+      atlayanTus = olay.code;
+      if (!['z', 'r', 'f'].includes(tus)) hikayeKapat();
+    } else if ((tus === 'm' || tus === 'e') && !olay.repeat) sesDegistir(tus === 'm' ? 'muzik' : 'efekt');
     return;
   }
   // Kutlama sürerken tuş yalnız son hâle atlatır; düğmeye basılmış sayılmaz.
@@ -809,7 +896,7 @@ $('sonrakiDugmesi').addEventListener('click', function () {
     if (sira === zorTur.bolumler.length - 1) { ekranAc('zor'); return; }
     zorAc(zorTur, sira + 1);
   } else bolumAc((sira + 1) % BOLUMLER.length);
-  $('sahne').focus();
+  $('sahne').focus(); // hikâye kartı açıksa ekran kapalıdır: odak kartta kalır
 });
 $('bolumDugmesi').addEventListener('click', function () { Ses.cal('tik'); ekranAc(mod === 'zor' ? 'zor' : 'bolumler'); });
 $('kullanDugmesi').addEventListener('click', function () {

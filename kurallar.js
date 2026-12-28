@@ -147,6 +147,64 @@ function kazandiMi(bolum, durum) {
   return bolum.zemin.every(function (no) { return durum.boyali.has(no); });
 }
 
+// ---- Bölüm kilidi: saklanmaz, yıldızlardan hesaplanır. ----
+// En yüksek yıldızlı bölümün bir sonrasına kadar hepsi açık (eski kayıtta boşluk olsa da).
+function acikBolumSayisi(yildiz, toplam) {
+  let son = -1;
+  for (let i = 0; i < toplam; i++) if (yildiz[i] > 0) son = i;
+  return Math.min(toplam, son + 2);
+}
+function bolumAcik(yildiz, no, toplam) { return no >= 0 && no < acikBolumSayisi(yildiz, toplam); }
+// Bölüm bitince "kaldığı yer": sonraki yıldızsızsa oraya geçer.
+function sonrakiSon(yildiz, sira, toplam) { return sira + 1 < toplam && !yildiz[sira + 1] ? sira + 1 : sira; }
+
+// ---- Menüdeki gezinti: çözüm değil, tohumlu rastgele geçerli hamleler. ----
+function tohumlu(tohum) {
+  let s = tohum >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const TERS_YON = { sag: 'sol', sol: 'sag', yukari: 'asagi', asagi: 'yukari' };
+
+// En çok 6-10 hamle: hemen geri dönmez, bölümü bitirmez, bitmeye bir hamle de bırakmaz.
+// Küçük haritada bu kadar yol yoksa daha kısa kalır. Ucuz: arama yapmaz.
+function gezinti(bolum, tohum) {
+  const rastgele = tohumlu(tohum), istenen = 6 + Math.floor(rastgele() * 5);
+  const yonler = Object.keys(YONLER);
+  const tehlikeli = function (konum, boya) {
+    return boya.size >= bolum.zemin.length || yonler.some(function (y) {
+      const g = kaydir(bolum, konum, y).gecilen;
+      return new Set([...boya, ...g]).size >= bolum.zemin.length;
+    });
+  };
+  let enIyi = [];
+  for (let deneme = 0; deneme < 60 && enIyi.length < istenen; deneme++) {
+    let konum = bolum.baslangic, onceki = null;
+    const boya = new Set([konum]), yol = [];
+    while (yol.length < istenen) {
+      const adaylar = yonler.filter(function (y) { return y !== TERS_YON[onceki]; }).map(function (y) {
+        const s = kaydir(bolum, konum, y);
+        return { yon: y, s: s, boya: new Set([...boya, ...s.gecilen]) };
+      }).filter(function (a) { return a.s.gecilen.length && !tehlikeli(a.s.durak, a.boya); });
+      if (!adaylar.length) break;
+      const yeni = adaylar.filter(function (a) { return a.boya.size > boya.size; });
+      const liste = yeni.length && rastgele() < 0.85 ? yeni : adaylar;
+      const secim = liste[Math.floor(rastgele() * liste.length)];
+      yol.push({ yon: secim.yon, yol: [konum].concat(secim.s.gecilen) });
+      secim.s.gecilen.forEach(function (no) { boya.add(no); });
+      konum = secim.s.durak;
+      onceki = secim.yon;
+    }
+    if (yol.length > enIyi.length) enIyi = yol;
+  }
+  return enIyi;
+}
+
 // Kaymanın süresi (ms): yol uzadıkça artar ama alt ve üst sınırın dışına çıkmaz.
 function kaymaSuresi(kareSayisi, kareBasi, enKisa, enUzun) {
   return Math.min(enUzun, Math.max(enKisa, kareSayisi * kareBasi));

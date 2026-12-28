@@ -6,7 +6,7 @@ const RENKLER = ['#d62f3a', '#1565c0', '#3f8f1f', '#f57c00', '#8438b8', '#d69c00
                  '#10b5ad', '#f472b6', '#96592c', '#58adf2', '#8faf14'];
 
 // Kare şekli ve yüzler herkese açık. Adları dil.js içinde (s_..., y_...).
-const SEKILLER = ['kare', 'yuvarlak'];
+const SEKILLER = ['kare', 'yuvarlak', 'ucgen'];
 const YUZLER = ['klasik', 'iri', 'uykulu', 'tek', 'cilli', 'biyik'];
 
 // Gözlük ödülleri, tek liste: "bolum" (1'den sayılır) en az "yildiz" ile bitince açılır.

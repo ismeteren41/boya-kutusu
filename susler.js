@@ -233,9 +233,10 @@ function biyikCiz(c, b, mx, y) {
   c.fill();
 }
 
-function cilCiz(c, b, x, y, en, ust) {
+// ara, v: yanakların ortadan uzaklığı ve yüksekliği (yüzün oranı olarak).
+function cilCiz(c, b, x, y, en, ust, ara, v) {
   [-1, 1].forEach(function (o) {
-    const cx = x + en * (0.5 + o * 0.34), cy = y + ust * 0.73;
+    const cx = x + en * (0.5 + o * ara), cy = y + ust * v;
     c.fillStyle = 'rgba(255,120,120,0.55)';
     c.beginPath();
     c.ellipse(cx, cy, b * 0.075, b * 0.045, 0, 0, Math.PI * 2);

@@ -9,9 +9,25 @@ const DIL_ADLARI = {
 // <html lang> için tam kod gerekenler.
 const DIL_KODLARI = { pt: 'pt-BR', zh: 'zh-Hans' };
 
+// Oyunun adı her dilde aynıdır: başlık, sekme, paylaşım, ana ekran.
+const OYUN_ADI = 'Paint Box';
+
 const METINLER = {
   tr: {
-    baslik: 'Boya Kutusu', baslik1: 'Boya', baslik2: 'Kutusu',
+    basla: 'Başla', kilitOnce: 'Önce bölüm {n} bitsin', s_ucgen: 'Üçgen',
+    yer1: 'Liman', yer2: 'Orman', yer3: 'Çöl', yer4: 'Gece Şehri', yer5: 'Arı Kovanı', yer6: 'Sualtı', yer7: 'Şekerci', yer8: 'Maden', yer9: 'Gökyüzü', yer10: 'Gri Kale',
+    hikayeGiris: 'Bir gece Gri Bulut boya kutusunu açtı, 10 rengi çalıp dünyaya sakladı. Geçtiği her yer griye döndü.',
+    hikaye1: 'Dalgalar solmuş, gemiler yolunu bulamıyor. İlk durak deniz!',
+    hikaye2: 'Ağaçlar griye dönmüş, sincap kendi evini bulamıyor.',
+    hikaye3: 'Kumun bile rengi kaçmış. Kaktüs yolu gösteriyor: ileride ışık var!',
+    hikaye4: 'Gece olmuş ama tabelalar yanmıyor. Şehir seni bekliyor.',
+    hikaye5: 'Arılar gri bal yapmış, kimse yemiyor. Kraliçe yardım istiyor.',
+    hikaye6: 'Mercanlar solmuş. Nefesini tut, dalıyoruz!',
+    hikaye7: 'Bütün şekerler gri! Çocuklar kapıda bekliyor.',
+    hikaye8: 'Gri Bulut buradan geçmiş, izi hâlâ taze. Fenerini yak!',
+    hikaye9: 'Onu gördün! Bulutların üstünden kalesine kaçıyor.',
+    hikaye10: 'Son kapı. Kaleyi boya, saklanacak yeri kalmasın.',
+    hikayeSon: 'Gri Bulut kaçmadı, gülümsedi. Meğer tek istediği kendine ait bir renkmiş. Ona da bir tane verdin.',
     oyna: 'Oyna', devam: 'Devam et', bolumler: 'Bölümler', dolap: 'Dolap',
     dolapSayi: 'Dolap {n}/{toplam}', nasil: 'Nasıl oynanır', ayarlar: 'Ayarlar',
     alistirma: 'Alıştırma',
@@ -55,8 +71,8 @@ const METINLER = {
     titresim: 'Titreşim', acik: 'Açık', kapali: 'Kapalı',
     gonder: 'Arkadaşına gönder', skorPaylas: 'Skorunu paylaş',
     kopyalandi: 'Bağlantı kopyalandı', kopyalaElle: 'Bağlantıyı buradan kopyala:',
-    davetYazisi: 'Boya Kutusu. Kareyi kaydır, kutuyu boya!',
-    skorYazisi: 'Boya Kutusu’nda {n}. bölümü {h} hamlede 3 yıldızla boyadım ★★★', oyunaBasla: 'Oyuna başla', adim: 'Alıştırma {n}/{toplam}',
+    davetYazisi: 'Paint Box. Kareyi kaydır, kutuyu boya!',
+    skorYazisi: 'Paint Box’nda {n}. bölümü {h} hamlede 3 yıldızla boyadım ★★★', oyunaBasla: 'Oyuna başla', adim: 'Alıştırma {n}/{toplam}',
     ogr1: 'Oka bas ya da parmağınla sür. Kare duvara kadar gider.',
     ogr1Engel: 'Orası duvar, başka yöne!',
     ogr1Tamam: 'Gördün mü, duvara kadar kaydı.',
@@ -77,7 +93,7 @@ const METINLER = {
     zorDugme: 'Challenge', zorDonusYok: 'Dönüş Yok', zorKural: 'Boya kurur, duvar olur. Geri al yok.',
     zorIlk: 'Boyadığın yer hemen kurur ve duvar olur. Geri al yok, yalnız Baştan. Kendini sıkıştırma!', anladim: 'Anladım',
     zorIpucu: 'Boyan duvar olacak, yolunu iyi seç.', zorSikisti: 'Yol kalmadı! Baştan dene.', zorListe: 'Listeye dön',
-    zorSonTamam: 'Bu kutular da bitti. Usta işi!', zorSkor: 'Boya Kutusu, {tur} {n}: {h} hamlede 3 yıldız ★★★',
+    zorSonTamam: 'Bu kutular da bitti. Usta işi!', zorSkor: 'Paint Box, {tur} {n}: {h} hamlede 3 yıldız ★★★',
     sekmeRenk: 'Renk', sekmeSekil: 'Şekil', sekmeYuz: 'Yüz', sekmeGozluk: 'Gözlük', karistir: 'Karıştır',
     s_kare: 'Köşeli', s_yuvarlak: 'Yuvarlak', y_klasik: 'Klasik', y_iri: 'İri gözlü', y_uykulu: 'Uykulu', y_tek: 'Tek gözlü', y_cilli: 'Çilli', y_biyik: 'Bıyıklı',
     g_yok: 'Gözlüksüz', g_yuvarlak: 'Yuvarlak cam', g_okuma: 'Okuma gözlüğü', g_kare: 'Kalın çerçeve', g_kedi: 'Kedi gözü', g_gunes: 'Güneş gözlüğü', g_kalp: 'Kalpli', g_pilot: 'Pilot', g_yildiz: 'Yıldızlı', g_yuzucu: 'Yüzücü', g_monokl: 'Tek cam', g_ucBoyut: 'Üç boyut', g_panjur: 'Panjur', g_vizor: 'Vizör', g_disli: 'Dişli', g_korsan: 'Korsan bandı', g_piksel: 'Piksel',
@@ -88,7 +104,20 @@ const METINLER = {
     renk8: 'Kakao', renk9: 'Gök Mavisi', renk10: 'Fıstık Yeşili'
   },
   en: {
-    baslik: 'Paint Box', baslik1: 'Paint', baslik2: 'Box',
+    basla: 'Start', kilitOnce: 'Finish level {n} first', s_ucgen: 'Triangle',
+    yer1: 'Harbour', yer2: 'Forest', yer3: 'Desert', yer4: 'Night City', yer5: 'Beehive', yer6: 'Undersea', yer7: 'Sweet Shop', yer8: 'Mine', yer9: 'Sky', yer10: 'Grey Castle',
+    hikayeGiris: 'One night Grey Cloud opened the paint box, stole 10 colours and hid them around the world. Everywhere it passed turned grey.',
+    hikaye1: 'The waves have faded and the ships are lost. First stop: the sea!',
+    hikaye2: 'The trees are grey and the squirrel can’t find its home.',
+    hikaye3: 'Even the sand lost its colour. The cactus points ahead: a light!',
+    hikaye4: 'Night has fallen, but no sign lights up. The city is waiting.',
+    hikaye5: 'The bees made grey honey and no one will eat it. The queen needs you.',
+    hikaye6: 'The coral has faded. Hold your breath, we’re diving!',
+    hikaye7: 'Every sweet is grey! The children are waiting at the door.',
+    hikaye8: 'Grey Cloud came through here, the trail is fresh. Light your lamp!',
+    hikaye9: 'There it is! Fleeing over the clouds to its castle.',
+    hikaye10: 'The last door. Paint the castle so it has nowhere to hide.',
+    hikayeSon: 'Grey Cloud didn’t run. It smiled. All it wanted was a colour of its own, and you gave it one.',
     oyna: 'Play', devam: 'Continue', bolumler: 'Levels', dolap: 'Wardrobe',
     dolapSayi: 'Wardrobe {n}/{toplam}', nasil: 'How to play', ayarlar: 'Settings',
     alistirma: 'Practice',
