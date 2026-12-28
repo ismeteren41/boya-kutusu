@@ -5,37 +5,46 @@
 // masa: ekranın zemini, desen: masanın çizgisi, cukur: masa üstündeki düğme.
 // duvar/duvarYan/kenar/zemin/iz: tahta (GORUNUM ile aynı adlar). sus: duvar üstü motifinin rengi.
 const TEMALAR = [
-  { id: 'liman', masa: '#174260', desen: 'rgba(190,225,245,0.17)', cukur: '#0e2b40',
+  { id: 'liman', simge: 'capa', masa: '#174260', desen: 'rgba(190,225,245,0.17)', cukur: '#0e2b40',
     duvar: '#1b2a3c', duvarYan: '#0e1826', kenar: 'rgba(200,228,245,0.48)', zemin: '#dfe8ea', iz: '#86a5b4', sus: 'rgba(160,205,235,0.55)',
-    esyalar: ['capa', 'gemi', 'simit', 'capa'] },
-  { id: 'orman', masa: '#35501f', desen: 'rgba(200,230,140,0.17)', cukur: '#233714',
+    esyalar: ['capa', 'gemi', 'simit', 'marti', 'denizfeneri', 'sandik'] },
+  { id: 'orman', simge: 'agac', masa: '#35501f', desen: 'rgba(200,230,140,0.17)', cukur: '#233714',
     duvar: '#27301a', duvarYan: '#151b0d', kenar: 'rgba(214,232,170,0.45)', zemin: '#e3e8d8', iz: '#93a878', sus: 'rgba(150,190,90,0.6)',
-    esyalar: ['agac', 'mantar', 'cam', 'agac'] },
-  { id: 'col', masa: '#8a4a22', desen: 'rgba(255,214,150,0.22)', cukur: '#5c2f13',
+    esyalar: ['agac', 'mantar', 'cam', 'sincap', 'palamut', 'kutuk'] },
+  { id: 'col', simge: 'kaktus', masa: '#8a4a22', desen: 'rgba(255,214,150,0.22)', cukur: '#5c2f13',
     duvar: '#3d281b', duvarYan: '#23160e', kenar: 'rgba(250,220,175,0.48)', zemin: '#ece3d1', iz: '#bda480', sus: 'rgba(225,175,115,0.55)',
     esyalar: ['kaktus', 'gunes', 'tas', 'kaktus'] },
-  { id: 'gece', masa: '#171a3a', desen: 'rgba(150,160,240,0.16)', cukur: '#0c0e24',
+  { id: 'gece', simge: 'ay', masa: '#171a3a', desen: 'rgba(150,160,240,0.16)', cukur: '#0c0e24',
     duvar: '#1e2036', duvarYan: '#0e0f1e', kenar: 'rgba(190,196,255,0.45)', zemin: '#dfe0ea', iz: '#9a9cbb', sus: 'rgba(255,214,110,0.75)',
     esyalar: ['bina', 'ay', 'lamba', 'bina'] },
-  { id: 'ari', masa: '#6e5208', desen: 'rgba(255,214,70,0.3)', cukur: '#473504',
+  { id: 'ari', simge: 'kovan', masa: '#6e5208', desen: 'rgba(255,214,70,0.3)', cukur: '#473504',
     duvar: '#33280e', duvarYan: '#1d1606', kenar: 'rgba(255,224,130,0.5)', zemin: '#ede8d6', iz: '#bfa95e', sus: 'rgba(240,190,50,0.55)',
     esyalar: ['ari', 'kovan', 'kavanoz', 'ari'] },
-  { id: 'sualti', masa: '#0b4d55', desen: 'rgba(160,240,235,0.2)', cukur: '#063238',
+  { id: 'sualti', simge: 'balik', masa: '#0b4d55', desen: 'rgba(160,240,235,0.2)', cukur: '#063238',
     duvar: '#10313a', duvarYan: '#081b21', kenar: 'rgba(170,240,235,0.45)', zemin: '#daeae7', iz: '#80b0aa', sus: 'rgba(140,220,220,0.55)',
     esyalar: ['mercan', 'balik', 'yosun', 'mercan'] },
-  { id: 'seker', masa: '#73224b', desen: 'rgba(255,190,220,0.15)', cukur: '#4c1231',
+  { id: 'seker', simge: 'lolipop', masa: '#73224b', desen: 'rgba(255,190,220,0.15)', cukur: '#4c1231',
     duvar: '#3b1a2d', duvarYan: '#220d19', kenar: 'rgba(255,200,226,0.5)', zemin: '#efe5e9', iz: '#c496aa', sus: 'rgba(255,170,205,0.6)',
     esyalar: ['seker', 'lolipop', 'baston', 'seker'] },
-  { id: 'maden', masa: '#352c27', desen: 'rgba(220,195,170,0.16)', cukur: '#1f1915',
+  { id: 'maden', simge: 'kazma', masa: '#352c27', desen: 'rgba(220,195,170,0.16)', cukur: '#1f1915',
     duvar: '#261e18', duvarYan: '#130f0b', kenar: 'rgba(230,200,165,0.4)', zemin: '#e0ddd6', iz: '#9d9284', sus: 'rgba(120,215,225,0.7)',
     esyalar: ['fener', 'kazma', 'kristal', 'fener'] },
-  { id: 'gok', masa: '#2c5f9c', desen: 'rgba(225,242,255,0.22)', cukur: '#1c4272',
+  { id: 'gok', simge: 'balon', masa: '#2c5f9c', desen: 'rgba(225,242,255,0.22)', cukur: '#1c4272',
     duvar: '#223553', duvarYan: '#131f33', kenar: 'rgba(220,238,255,0.55)', zemin: '#e6edf3', iz: '#9ab1c8', sus: 'rgba(225,240,255,0.55)',
     esyalar: ['bulut', 'balon', 'kus', 'bulut'] },
-  { id: 'kale', masa: '#45474e', desen: 'rgba(225,228,238,0.17)', cukur: '#2a2c31',
+  { id: 'kale', simge: 'kule', masa: '#45474e', desen: 'rgba(225,228,238,0.17)', cukur: '#2a2c31',
     duvar: '#25272e', duvarYan: '#131419', kenar: 'rgba(222,225,238,0.45)', zemin: '#e0e0e0', iz: '#98989e', sus: 'rgba(170,174,188,0.5)',
     esyalar: ['kule', 'bayrak', 'kule', 'grib'] }
 ];
+
+// Bir levelin masasındaki dört eşya: seçim ve taraf levele göre değişir, aynı bölümde iki level aynı görünmez.
+function esyaSecimi(T, level) {
+  const n = T.esyalar.length;
+  return {
+    adlar: [0, 1, 2, 3].map(function (k) { return T.esyalar[(level + k) % n]; }),
+    aynali: (level + Math.floor(level / n)) % 2 === 1
+  };
+}
 
 // ---- Zemin izi: seyrek, ince; boya gibi durmaz, küreyi ve oku örtmez. ----
 function temaZeminIzi(c, T, x, y, b, no) {
@@ -370,6 +379,97 @@ function esyaCiz(c, ad, x, y, boyu) {
       c.lineCap = 'round';
     });
     parca(yuvar(50, 50, 18), '#174260');
+  } else if (ad === 'marti') {
+    parca(kutu(36, 72, 28, 24, 5), '#8a5a34');
+    cizgi([44, 62, 44, 72], '#f7a23c', 5);
+    cizgi([60, 62, 60, 72], '#f7a23c', 5);
+    parca(cokgen([66, 46, 96, 38, 84, 60, 66, 62]), '#8c98a4');
+    parca(yuvar(52, 52, 27, 17), '#f4f6f4');
+    parca(yuvar(34, 33, 15), '#f4f6f4');
+    parca(cokgen([22, 30, 4, 37, 22, 41]), '#f7a23c');
+    parca(function () {
+      c.moveTo(42, 48);
+      c.quadraticCurveTo(68, 36, 88, 52);
+      c.quadraticCurveTo(64, 66, 42, 48);
+    }, '#aeb9c2');
+    daire(c, 32, 29, 3.5, ESYA_CIZGI);
+  } else if (ad === 'denizfeneri') {
+    daire(c, 50, 24, 26, 'rgba(255,214,110,0.28)');
+    cizgi([30, 22, 8, 14], '#ffd66e', 4);
+    cizgi([70, 22, 92, 14], '#ffd66e', 4);
+    parca(cokgen([32, 90, 40, 34, 60, 34, 68, 90]), '#f2f0e8');
+    parca(cokgen([37, 56, 63, 56, 65, 70, 35, 70]), '#e2574c');
+    parca(kutu(40, 18, 20, 16, 3), '#ffd66e');
+    parca(cokgen([36, 19, 64, 19, 50, 5]), '#e2574c');
+    parca(kutu(32, 31, 36, 7, 3), '#8c98a4');
+    parca(yuvar(50, 90, 36, 7), '#9d9284');
+  } else if (ad === 'sandik') {
+    parca(kutu(14, 46, 72, 44, 6), '#a8753f');
+    cizgi([18, 62, 82, 62], '#6b4a26', 4);
+    cizgi([18, 76, 82, 76], '#6b4a26', 4);
+    for (let i = 0; i < 5; i++) {
+      cizgi([18 + i * 14, 24, 40 + i * 14, 56], '#e9ddb8', 2.5);
+      cizgi([40 + i * 14, 24, 18 + i * 14, 56], '#e9ddb8', 2.5);
+    }
+    cizgi([14, 30, 88, 24], '#d9c49a', 5);
+    parca(yuvar(28, 32, 12), '#f57c00');
+    parca(yuvar(68, 38, 9), '#f2f0e8');
+  } else if (ad === 'sincap') {
+    kalinCizgi(function () {
+      c.moveTo(56, 80);
+      c.bezierCurveTo(96, 78, 94, 30, 74, 22);
+      c.bezierCurveTo(60, 16, 56, 34, 70, 38);
+    }, '#c96f32', 17);
+    parca(yuvar(44, 66, 19, 24, 0.15), '#d9823c');
+    parca(yuvar(40, 74, 10, 14, 0.15), '#f4dcb4');
+    parca(cokgen([28, 26, 30, 6, 44, 22]), '#d9823c');
+    parca(yuvar(36, 34, 18, 16), '#d9823c');
+    daire(c, 30, 31, 3.8, ESYA_CIZGI);
+    daire(c, 19, 37, 3, ESYA_CIZGI);
+    parca(yuvar(24, 58, 8, 10), '#b98b52');
+    parca(yuvar(24, 50, 10, 5), '#6b4a26');
+    parca(yuvar(46, 89, 16, 6), '#c96f32');
+  } else if (ad === 'palamut') {
+    kalinCizgi(function () {
+      c.moveTo(50, 28);
+      c.quadraticCurveTo(52, 10, 66, 8);
+    }, '#8a5a34', 5);
+    parca(function () {
+      c.moveTo(24, 42);
+      c.bezierCurveTo(22, 76, 40, 88, 50, 94);
+      c.bezierCurveTo(60, 88, 78, 76, 76, 42);
+      c.closePath();
+    }, '#c99a55');
+    parca(function () {
+      c.moveTo(18, 46);
+      c.bezierCurveTo(18, 16, 82, 16, 82, 46);
+      c.quadraticCurveTo(50, 56, 18, 46);
+    }, '#7a5230');
+    [[30, 38], [44, 32], [58, 32], [70, 39], [38, 45], [52, 43], [64, 45]].forEach(function (k) { daire(c, k[0], k[1], 3.2, '#a67a48'); });
+    cizgi([34, 60, 38, 74], 'rgba(255,255,255,0.55)', 5);
+  } else if (ad === 'kutuk') {
+    parca(function () {
+      c.moveTo(20, 40);
+      c.lineTo(22, 74);
+      c.quadraticCurveTo(16, 88, 6, 92);
+      c.quadraticCurveTo(30, 96, 38, 88);
+      c.quadraticCurveTo(52, 98, 62, 88);
+      c.quadraticCurveTo(74, 96, 94, 92);
+      c.quadraticCurveTo(82, 86, 78, 74);
+      c.lineTo(80, 40);
+      c.closePath();
+    }, '#8a5a34');
+    parca(yuvar(50, 40, 30, 14), '#e0bd85');
+    [20, 11, 4].forEach(function (r) {
+      c.beginPath();
+      c.ellipse(50, 40, r, r * 0.45, 0, 0, Math.PI * 2);
+      c.strokeStyle = '#a8753f';
+      c.lineWidth = 2.5;
+      c.stroke();
+    });
+    cizgi([34, 58, 34, 76], '#5c3a1e', 4);
+    cizgi([62, 62, 62, 80], '#5c3a1e', 4);
+    parca(cokgen([74, 36, 82, 14, 96, 8, 94, 24]), '#79a83a');
   } else if (ad === 'agac' || ad === 'cam') {
     parca(kutu(43, 62, 15, 30, 4), '#8a5a34');
     if (ad === 'cam') {
@@ -646,22 +746,18 @@ function temaBulutu(c, x, y, r, renk, yuz) {
   c.restore();
 }
 
-// Hikâye kartının küçük resmi. no: bölüm (0'dan) ya da 'son'; renk: o yerin boyası.
-function hikayeResmi(c, no, en, boy, renk) {
-  const son = no === 'son', T = TEMALAR[son ? TEMALAR.length - 1 : no];
+// Hikâye kartının küçük resmi. no: bölüm (0'dan); renk: o yerin boyası.
+// kapanis: yer yeniden boyandı, Gri Bulut uzaklaşıyor.
+function hikayeResmi(c, no, en, boy, renk, kapanis) {
+  const T = TEMALAR[no];
   c.save();
   c.beginPath();
   kutuYolu(c, 0, 0, en, boy, [10, 10, 10, 10]);
   c.clip();
   temaMasaCiz(c, T, en, boy);
   const s = boy * 0.72;
-  esyaCiz(c, T.esyalar[0], 8, boy - s - 6, s);
-  esyaCiz(c, T.esyalar[1], en - s * 0.8 - 6, boy - s * 0.8 - 6, s * 0.8);
-  if (son) { // Gri Bulut kendi rengine kavuştu
-    temaBulutu(c, en / 2, boy * 0.48, boy * 0.34, renk, 'gulen');
-  } else { // kaçan bulut ve ardında bıraktığı boya damlaları
-    temaBulutu(c, en * 0.55, boy * 0.36, boy * 0.26, '#aeb2bb', 'kizgin');
-    [[0.4, 0.7, 0.07], [0.48, 0.84, 0.05], [0.57, 0.66, 0.04]].forEach(function (k) {
+  const damlalar = function (yerler) {
+    yerler.forEach(function (k) {
       const x = en * k[0], y = boy * k[1], r = boy * k[2];
       c.beginPath();
       c.moveTo(x, y - r * 2);
@@ -673,6 +769,17 @@ function hikayeResmi(c, no, en, boy, renk) {
       c.lineWidth = 1.5;
       c.stroke();
     });
+  };
+  if (kapanis) daire(c, en / 2, boy * 0.64, boy * 0.36, renk);
+  esyaCiz(c, T.esyalar[0], 8, boy - s - 6, s);
+  esyaCiz(c, T.esyalar[1], en - s * 0.8 - 6, boy - s * 0.8 - 6, s * 0.8);
+  if (kapanis) { // ortada yerin sakini; bulut köşeden kaçıyor
+    esyaCiz(c, T.esyalar[3] || T.esyalar[2], en / 2 - s / 2, boy * 0.64 - s / 2, s);
+    temaBulutu(c, en * 0.77, boy * 0.2, boy * 0.14, '#aeb2bb', 'kizgin');
+    damlalar([[0.3, 0.24, 0.06], [0.37, 0.14, 0.04], [0.63, 0.3, 0.035]]);
+  } else { // kaçan bulut ve ardında bıraktığı boya damlaları
+    temaBulutu(c, en * 0.55, boy * 0.36, boy * 0.26, '#aeb2bb', 'kizgin');
+    damlalar([[0.4, 0.7, 0.07], [0.48, 0.84, 0.05], [0.57, 0.66, 0.04]]);
   }
   c.restore();
 }

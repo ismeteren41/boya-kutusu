@@ -48,13 +48,24 @@
     </div>
   </main>
 
+  <!-- Bölümler: 10 yer; bir bölüme dokununca o yerin levelleri. -->
   <main id="ekran-bolumler" class="ekran" hidden>
     <div class="ust">
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
       <h2 data-baslik="bolumler"></h2>
     </div>
-    <nav id="bolumSecici" class="secici" data-etiket="bolumler"></nav>
-    <p id="kilitMesaji" role="status"></p>
+    <nav id="yerSecici" data-etiket="bolumler"></nav>
+    <p id="yerMesaji" class="mesajBandi" role="status"></p>
+  </main>
+
+  <main id="ekran-leveller" class="ekran" hidden>
+    <canvas id="levelMasasi" class="masa" aria-hidden="true"></canvas>
+    <div class="ust">
+      <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
+      <h2 id="levelBaslik"></h2>
+    </div>
+    <nav id="levelSecici" class="secici"></nav>
+    <p id="kilitMesaji" class="mesajBandi" role="status"></p>
   </main>
 
   <main id="ekran-zor" class="ekran" hidden>
@@ -126,12 +137,12 @@
   </main>
 
   <main id="ekran-oyun" class="ekran" hidden>
-    <canvas id="masaTuvali" aria-hidden="true" hidden></canvas>
+    <canvas id="masaTuvali" class="masa" aria-hidden="true" hidden></canvas>
     <div class="ust oyunUst">
       <button type="button" class="simgeli" data-git="menu" data-etiket="menu"><i data-simge="menu"></i></button>
       <h2><button type="button" id="oyunBaslik"></button></h2>
       <div class="ustSag">
-        <button type="button" class="simgeli yalnizBolum" id="bolumDugmesi" data-etiket="bolumler"><i data-simge="bolumler"></i></button>
+        <button type="button" class="simgeli yalnizBolum" id="bolumDugmesi" data-etiket="leveller"><i data-simge="bolumler"></i></button>
         <button type="button" class="simgeli yalnizBolum" id="muzikDugmesi" data-etiket="muzik"><i data-simge="muzik"></i></button>
         <button type="button" class="simgeli yalnizBolum" id="efektDugmesi" data-etiket="efektler"><i data-simge="efekt"></i></button>
         <button type="button" class="yalnizOgretici" id="atlaDugmesi" data-metin="atla"></button>

@@ -176,7 +176,7 @@ button.ana:disabled { background: transparent; box-shadow: inset 0 0 0 2px var(-
 .secici button:nth-child(3n+1) { transform: rotate(-2deg); }
 .secici button:nth-child(3n) { transform: rotate(1.6deg); }
 .secici button:nth-child(3n+2) { transform: translateY(6px) rotate(0.6deg); }
-#bolumSecici button:last-child { grid-column: 2; }
+#levelSecici button:last-child { grid-column: 2; }
 /* Numara, tenekenin köşesine yapıştırılmış bantta. */
 .secici b { position: absolute; z-index: 1; top: 0; left: 8px; min-width: 24px; padding: 0 3px; display: flex; justify-content: center; background: var(--kraft); transform: rotate(-7deg); }
 .secici canvas { margin: auto; }
@@ -207,6 +207,7 @@ svg.yildiz.bos { fill: rgba(16, 26, 29, 0.35); stroke: #8fa59a; }
 /* Her düğmenin altındaki tahta parçası yan yana gelince raf olur. */
 .raf button { position: relative; flex-direction: column; justify-content: flex-end; gap: 0; padding: 4px 2px 0; background: transparent; border-radius: 0; color: var(--yazi); line-height: 1.1; }
 .raf button::after { content: ""; order: 1; align-self: stretch; height: 9px; margin: 0 -2px; background: #b98b52; box-shadow: 0 4px 0 #7d5a31; }
+#renkListesi h3 { grid-column: 1 / -1; justify-self: center; margin: 4px 0 0; padding: 1px 18px; background: var(--kraft); color: var(--murekkep); transform: rotate(-1.5deg); }
 #renkListesi b { order: 2; font-size: 0.82rem; height: 3.3em; display: flex; align-items: center; justify-content: center; padding-top: 6px; }
 .teneke { width: 56px; height: 62px; overflow: visible; }
 .teneke .govde { fill: #b9c2bd; stroke: #4d5a55; stroke-width: 1.5; }
@@ -221,9 +222,9 @@ svg.yildiz.bos { fill: rgba(16, 26, 29, 0.35); stroke: #8fa59a; }
 #renkListesi button[aria-pressed="true"] b { color: var(--vurgu); text-decoration: underline 3px; text-underline-offset: 4px; }
 
 /* Az içerikli ekranlar tepeye yapışmasın: içerik dikeyde ortalanır. */
-#bolumSecici, #zorListesi, #ekran-ayarlar .ust + .ayar, #onizleme { margin-top: auto; }
-#bolumSecici, #zorListesi, #sifirlandi, #raflar { margin-bottom: auto; }
-#ekran-bolumler > .ust, #ekran-zor > .ust, #ekran-ayarlar > .ust { margin-bottom: 0; }
+#yerSecici, #levelSecici, #zorListesi, #ekran-ayarlar .ust + .ayar, #onizleme { margin-top: auto; }
+#zorListesi, #sifirlandi, #raflar { margin-bottom: auto; }
+#ekran-bolumler > .ust, #ekran-leveller > .ust, #ekran-zor > .ust, #ekran-ayarlar > .ust { margin-bottom: 0; }
 #raflar { flex-shrink: 0; }
 
 /* ---- Ayarlar: sürülen boya yolu, tutamağı küp ---- */
@@ -458,15 +459,15 @@ kbd { font-family: inherit; font-size: 0.72rem; border: 1px solid; border-radius
   #boyaKutusuResmi { width: 72px; height: 48px; }
   #kalanEtiket { font-size: 0.75rem; }
   #sayac { padding: 2px 10px 2px 8px; gap: 5px; }
-  #bolumSecici { grid-template-columns: repeat(3, minmax(0, 92px)); }
+  #levelSecici { grid-template-columns: repeat(3, minmax(0, 92px)); }
 }
 /* Kısa dik telefonda küçük tahta kalkar: düğmeler ve dil seçimi kaydırmadan görünür. */
 @media (max-height: 600px) and (orientation: portrait) and (pointer: coarse) {
   #vitrinKabi { display: none; }
 }
 @media (min-width: 640px) and (min-height: 561px) {
-  #bolumSecici { grid-template-columns: repeat(5, minmax(0, 118px)); }
-  #bolumSecici button:last-child { grid-column: auto; }
+  #levelSecici { grid-template-columns: repeat(5, minmax(0, 118px)); }
+  #levelSecici button:last-child { grid-column: auto; }
 }
 
 @media (max-width: 380px), (orientation: landscape) and (max-height: 560px) {
@@ -479,8 +480,8 @@ kbd { font-family: inherit; font-size: 0.72rem; border: 1px solid; border-radius
 }
 
 @media (min-width: 900px) and (min-height: 701px) {
-  #ekran-bolumler { max-width: 860px; }
-  #bolumSecici { grid-template-columns: repeat(5, 150px); row-gap: 24px; }
+  #ekran-bolumler, #ekran-leveller { max-width: 860px; }
+  #levelSecici { grid-template-columns: repeat(5, 150px); row-gap: 24px; }
   #zorListesi .secici { grid-template-columns: repeat(3, 150px); }
   .secici button { min-height: 144px; }
   .menuListe button { min-height: 58px; font-size: 1.25rem; }
@@ -497,8 +498,8 @@ kbd { font-family: inherit; font-size: 0.72rem; border: 1px solid; border-radius
   #ekran-menu .menuListe button.ana { min-height: 56px; }
   #ekran-menu #dolapDugmesi { padding-top: 16px; min-height: 52px; }
   #ekran-menu #ayarlarDugmesi { width: 64px; height: 64px; font-size: 0.82rem; }
-  #bolumSecici { grid-template-columns: repeat(5, minmax(0, 118px)); }
-  #bolumSecici button:last-child { grid-column: auto; }
+  #levelSecici { grid-template-columns: repeat(5, minmax(0, 118px)); }
+  #levelSecici button:last-child { grid-column: auto; }
   #renkListesi { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
   #ekran-menu #zorDugmesi { min-height: 44px; }
   #zorListesi h3 { margin: 0; }
@@ -632,7 +633,7 @@ html:lang(zh-Hans) .ust h2, html:lang(ja) .ust h2, html:lang(ko) .ust h2 { font-
 
 /* ---- Yerler ve hikâye ---- */
 /* Masa: oyunun arkasında durağan tuval; kendi katmanında, yeniden boyanmaz. */
-#masaTuvali { position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; will-change: transform; pointer-events: none; }
+.masa { position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; will-change: transform; pointer-events: none; }
 .oyunUst h2 { min-width: 0; max-width: 100%; }
 button#oyunBaslik { display: flex; justify-content: center; max-width: 100%; min-width: 0; padding: 0; background: transparent; color: var(--yazi); line-height: 1.1; text-align: center; font-size: 1rem; }
 button#oyunBaslik:disabled { cursor: default; }
@@ -648,8 +649,45 @@ button#oyunBaslik:disabled { cursor: default; }
   #hikayeResmi { width: 180px !important; margin-bottom: 4px; }
   #hikaye p { font-size: 1rem; margin: 3px 0 6px; }
 }
-.secici .yer { display: block; max-width: 100%; min-height: 1.1em; font-size: 0.8rem; font-weight: 700; line-height: 1.1; color: var(--yazi); overflow-wrap: anywhere; hyphens: auto; }
 .secici button.kilitli { cursor: default; }
-#kilitMesaji { min-height: 1.4em; margin-bottom: auto; text-align: center; font-weight: 700; flex-shrink: 0; position: sticky; bottom: 0; }
-#kilitMesaji:not(:empty) { align-self: center; padding: 4px 14px; background: var(--kraft); color: var(--murekkep); transform: rotate(-1deg); }
-#bolumSecici { margin-bottom: 0; }
+.mesajBandi { min-height: 1.4em; margin-bottom: auto; text-align: center; font-weight: 700; flex-shrink: 0; position: sticky; bottom: 0; }
+.mesajBandi:not(:empty) { align-self: center; padding: 4px 14px; background: var(--kraft); color: var(--murekkep); transform: rotate(-1deg); }
+
+/* ---- Bölümler: her yer kendi masasının renginde bir kart ---- */
+#yerSecici { display: grid; grid-template-columns: repeat(2, minmax(0, 170px)); justify-content: center; gap: 10px; flex-shrink: 0; padding: 4px 0; }
+#yerSecici button {
+  position: relative; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 8px 4px 6px; background: var(--masa); color: var(--etiket);
+  border-radius: 8px 12px 9px 13px; box-shadow: inset 0 0 0 2px rgba(233, 231, 218, 0.55), 0 4px 0 rgba(0, 0, 0, 0.35); line-height: 1.15; min-width: 0;
+}
+#yerSecici button:nth-child(odd) { transform: rotate(-0.8deg); }
+#yerSecici button:nth-child(even) { transform: rotate(0.8deg); }
+#yerSecici button[aria-current="true"] { box-shadow: 0 0 0 3px var(--vurgu), 0 4px 0 rgba(0, 0, 0, 0.35); }
+#yerSecici b { position: absolute; top: 4px; left: 6px; min-width: 24px; background: var(--kraft); color: var(--murekkep); transform: rotate(-7deg); }
+#yerSecici .ad { max-width: 100%; font-size: 1rem; overflow-wrap: anywhere; }
+#yerSecici .durum { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 22px; font-size: 0.95rem; }
+#yerSecici .durum svg { width: 18px; height: 18px; }
+#yerSecici .durum em { font-style: normal; font-size: 0.85rem; padding: 1px 12px; background: var(--kraft); color: var(--murekkep); transform: rotate(-3deg); }
+#yerSecici button.kilitli, #yerSecici button.yakinda { cursor: default; }
+#yerSecici button.kilitli canvas, #yerSecici button.yakinda canvas { opacity: 0.55; }
+#yerSecici button.kilitli .ad, #yerSecici button.yakinda .ad { opacity: 0.85; }
+.kilitSimgesi { fill: var(--etiket); }
+/* Geniş ekran ve yan telefon: iki sıra, beşer kart. */
+@media (min-width: 640px) and (min-height: 561px), (orientation: landscape) and (max-height: 560px) {
+  #yerSecici { grid-template-columns: repeat(5, minmax(0, 150px)); }
+}
+@media (min-width: 900px) and (min-height: 701px) {
+  #yerSecici { row-gap: 18px; column-gap: 14px; }
+  #yerSecici button { min-height: 144px; justify-content: center; }
+}
+/* Kısa telefon: kartlar yan yana dizilir, on bölüm de ekrana yaklaşır. */
+@media (max-height: 700px) and (orientation: portrait) {
+  #yerSecici { gap: 7px; }
+  #yerSecici button { padding: 4px 3px; gap: 0; }
+  #yerSecici .ad { font-size: 0.9rem; }
+  #yerSecici .durum { min-height: 18px; font-size: 0.85rem; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #ekran-bolumler { max-width: 860px; gap: 4px; }
+  #yerSecici { gap: 8px; }
+  #yerSecici button { padding: 4px 3px; gap: 0; }
+}

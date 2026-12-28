@@ -147,7 +147,17 @@ function kazandiMi(bolum, durum) {
   return bolum.zemin.every(function (no) { return durum.boyali.has(no); });
 }
 
-// ---- Bölüm kilidi: saklanmaz, yıldızlardan hesaplanır. ----
+// ---- Bölüm (yer) ve level. Leveller tek sırada tutulur: 0-9 Liman, 10-19 Orman. ----
+const BOLUM_BOYU = 10; // her bölümde kaç level
+function yerSirasi(i) { return Math.floor(i / BOLUM_BOYU); } // kaçıncı bölüm (0'dan)
+function levelSirasi(i) { return i % BOLUM_BOYU; }            // bölümün kaçıncı leveli (0'dan)
+function yerYildizi(yildiz, yer) {
+  let toplam = 0;
+  for (let i = 0; i < BOLUM_BOYU; i++) toplam += yildiz[yer * BOLUM_BOYU + i] || 0;
+  return toplam;
+}
+
+// ---- Level kilidi: saklanmaz, yıldızlardan hesaplanır. ----
 // En yüksek yıldızlı bölümün bir sonrasına kadar hepsi açık (eski kayıtta boşluk olsa da).
 function acikBolumSayisi(yildiz, toplam) {
   let son = -1;

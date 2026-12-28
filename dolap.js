@@ -1,15 +1,18 @@
 // Renk ödülleri. Ekran (DOM) yok; test.html bunları tek başına dener.
 
-// Sıra önemli: 0 baştan sende; n. bölümü 3 yıldızla bitirmek n. rengi açar.
-// Adları dil.js içinde (renk0 ... renk10).
+// Sıra önemli: 0 baştan sende; düz sırada n. leveli 3 yıldızla bitirmek n. rengi açar
+// (1-10 Liman, 11-20 Orman). Adları dil.js içinde (renk0 ... renk20). Eski sıralar değişmez.
 const RENKLER = ['#d62f3a', '#1565c0', '#3f8f1f', '#f57c00', '#8438b8', '#d69c00',
-                 '#10b5ad', '#f472b6', '#96592c', '#58adf2', '#8faf14'];
+                 '#10b5ad', '#f472b6', '#96592c', '#58adf2', '#8faf14',
+                 // Orman
+                 '#a83560', '#256b47', '#b6490a', '#3b46ea', '#b6947a',
+                 '#ed787f', '#8d8b3e', '#0b6b95', '#f6450b', '#7f8f98'];
 
 // Kare şekli ve yüzler herkese açık. Adları dil.js içinde (s_..., y_...).
 const SEKILLER = ['kare', 'yuvarlak', 'ucgen'];
 const YUZLER = ['klasik', 'iri', 'uykulu', 'tek', 'cilli', 'biyik'];
 
-// Gözlük ödülleri, tek liste: "bolum" (1'den sayılır) en az "yildiz" ile bitince açılır.
+// Gözlük ödülleri, tek liste: "bolum" (düz level sırası, 1'den; 1-10 Liman) en az "yildiz" ile bitince açılır.
 // "zor" yazılıysa o meydan okumanın bölümüdür. Adları dil.js içinde (g_...).
 const GOZLUKLER = [
   { id: 'yuvarlak', bolum: 1, yildiz: 2 },

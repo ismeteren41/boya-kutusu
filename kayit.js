@@ -1,6 +1,7 @@
 // Kayıt: okuma, onarma ve yazma. Eski ya da bozuk kayıt oyunu asla bozmamalı.
 
 const KAYIT_ADI = 'boyakutusu';
+const TEMALAR_SAYISI = 10; // hikâye kartı olan yer sayısı (temalar.js)
 const SES_VARSAYILAN = { muzik: 60, efekt: 100 };
 
 // Ne gelirse gelsin (boş, yarım, bozuk) eksiksiz bir kayıt döndürür.
@@ -12,7 +13,7 @@ function kayitDuzelt(ham) {
   };
   const yeni = { yildiz: {} };
   const yildizlar = eski.yildiz && typeof eski.yildiz === 'object' ? eski.yildiz : {};
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < LEVELLER.length; i++) {
     const adet = sayi(yildizlar[i], 0, 3, 0);
     if (adet) yeni.yildiz[i] = adet;
   }
@@ -27,16 +28,22 @@ function kayitDuzelt(ham) {
       if (adet) yeni.zor[tur.id][i] = adet;
     });
   });
-  const son = sayi(eski.son, 0, 9, 0);
-  yeni.son = Math.min(son, acikBolumSayisi(yeni.yildiz, 10) - 1); // kilitli bölümde kalınmaz
+  const son = sayi(eski.son, 0, LEVELLER.length - 1, 0);
+  yeni.son = Math.min(son, acikBolumSayisi(yeni.yildiz, LEVELLER.length) - 1); // kilitli levelde kalınmaz
   yeni.basladi = eski.basladi === true || son > 0 || Object.keys(yeni.yildiz).length > 0;
   yeni.ogretici = eski.ogretici === true;
-  // Görülen hikâye kartları: 0-9 bölüm kartları, 'son' kapanış kartı.
-  yeni.hikaye = {};
-  const hikaye = eski.hikaye && typeof eski.hikaye === 'object' ? eski.hikaye : {};
-  ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'son'].forEach(function (ad) {
-    if (hikaye[ad] === true) yeni.hikaye[ad] = true;
-  });
+  // Görülen hikâye kartları, bölüm (0'dan) başına: açılış ve kapanış.
+  const kartlar = function (ham) {
+    const gorulen = {};
+    if (ham && typeof ham === 'object') {
+      for (let i = 0; i < TEMALAR_SAYISI; i++) if (ham[i] === true) gorulen[i] = true;
+    }
+    return gorulen;
+  };
+  // Eski kayıtta kartlar level başınaydı ('hikaye'): yalnız ilk levelinki Liman açılışı sayılır.
+  // Orman'ın açılışı, eskiden 2. levelde görülmüş olsa da, bir kez gösterilir.
+  yeni.acilis = eski.acilis === undefined ? kartlar({ 0: !!(eski.hikaye && eski.hikaye[0] === true) }) : kartlar(eski.acilis);
+  yeni.kapanis = kartlar(eski.kapanis);
   yeni.kureGoruldu = eski.kureGoruldu === true; // ilk küre mesajı bir kez gösterilir
   yeni.sayacGoruldu = eski.sayacGoruldu === true; // boya sayacı da bir kez anlatılır
   yeni.titresim = eski.titresim !== false; // eski kayıtta yok: açık gelir

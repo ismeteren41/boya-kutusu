@@ -50,6 +50,7 @@ if (typeof document !== 'undefined' && document.getElementById('paylasDugmesi'))
   davet.addEventListener('click', function () { paylas(davet, metin('davetYazisi')); });
   const skor = document.getElementById('skorDugmesi');
   skor.addEventListener('click', function () {
-    paylas(skor, metin(mod === 'zor' ? 'zorSkor' : 'skorYazisi', { n: sira + 1, h: sonuc3.hamle, tur: metin(zorTur.ad) }));
+    paylas(skor, mod === 'zor' ? metin('zorSkor', { n: sira + 1, h: sonuc3.hamle, tur: metin(zorTur.ad) })
+      : metin('skorYazisi', { yer: metin('yer' + (yerSirasi(sira) + 1)), n: levelSirasi(sira) + 1, h: sonuc3.hamle }));
   });
 }
