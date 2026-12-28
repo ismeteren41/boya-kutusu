@@ -16,13 +16,29 @@ function kayitDuzelt(ham) {
     const adet = sayi(yildizlar[i], 0, 3, 0);
     if (adet) yeni.yildiz[i] = adet;
   }
+  // Meydan okuma yıldızları ayrı durur; normal bölümlere karışmaz.
+  yeni.zor = {};
+  const zorlar = eski.zor && typeof eski.zor === 'object' ? eski.zor : {};
+  ZOR_TURLERI.forEach(function (tur) {
+    const liste = zorlar[tur.id] && typeof zorlar[tur.id] === 'object' ? zorlar[tur.id] : {};
+    yeni.zor[tur.id] = {};
+    tur.bolumler.forEach(function (_, i) {
+      const adet = sayi(liste[i], 0, 3, 0);
+      if (adet) yeni.zor[tur.id][i] = adet;
+    });
+  });
   yeni.son = sayi(eski.son, 0, 9, 0);
   yeni.basladi = eski.basladi === true || yeni.son > 0 || Object.keys(yeni.yildiz).length > 0;
   yeni.ogretici = eski.ogretici === true;
   yeni.kureGoruldu = eski.kureGoruldu === true; // ilk küre mesajı bir kez gösterilir
   yeni.sayacGoruldu = eski.sayacGoruldu === true; // boya sayacı da bir kez anlatılır
   yeni.titresim = eski.titresim !== false; // eski kayıtta yok: açık gelir
-  yeni.dil = eski.dil === 'tr' || eski.dil === 'en' ? eski.dil : null;
+  yeni.zorGoruldu = eski.zorGoruldu === true; // meydan okuma açıklaması bir kez
+  yeni.desen = eski.desen === true; // renk körü desteği: varsayılan kapalı
+  yeni.dil = typeof eski.dil === 'string' && Object.prototype.hasOwnProperty.call(DIL_ADLARI, eski.dil) ? eski.dil : null;
+  yeni.sekil = SEKILLER.includes(eski.sekil) ? eski.sekil : SEKILLER[0];
+  yeni.yuzTipi = YUZLER.includes(eski.yuzTipi) ? eski.yuzTipi : YUZLER[0];
+  yeni.gozluk = acikGozlukler(yeni.yildiz, yeni.zor).includes(eski.gozluk) ? eski.gozluk : 'yok';
   yeni.renk = acikRenkler(yeni.yildiz).includes(eski.renk) ? eski.renk : 0;
   ['muzik', 'efekt'].forEach(function (ad) {
     // Eski kayıtta yalnız true/false vardı: false olan sessiz gelir.
@@ -32,6 +48,15 @@ function kayitDuzelt(ham) {
     yeni[ad] = duzey > 0;
   });
   return yeni;
+}
+
+// "İlerlemeyi sıfırla": yalnız tercihler (dil, ses, titreşim, desen) kalır.
+function kayitSifirla(eski) {
+  const kalan = {};
+  ['dil', 'muzikDuzeyi', 'muzikOnceki', 'efektDuzeyi', 'efektOnceki', 'titresim', 'desen'].forEach(function (ad) {
+    kalan[ad] = eski[ad];
+  });
+  return kayitDuzelt(kalan);
 }
 
 // Kaydırıcıdan gelen düzey. "kalici": parmak bırakıldı; M/E bu düzeye döner.

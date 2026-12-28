@@ -1,7 +1,13 @@
-// Ekrandaki bütün yazılar burada. İki dilde de aynı anahtarlar olmalı (test.html denetler).
+// Ekrandaki bütün yazılar burada. Bütün dillerde aynı anahtarlar olmalı (test.html denetler).
 // {n} gibi parçalar yazı gösterilirken doldurulur.
 
-const DIL_ADLARI = { tr: 'Türkçe', en: 'English' };
+// tr ve en burada, öteki diller diller.js içinde.
+const DIL_ADLARI = {
+  tr: 'Türkçe', en: 'English', es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch',
+  it: 'Italiano', ru: 'Русский', zh: '简体中文', ja: '日本語', ko: '한국어'
+};
+// <html lang> için tam kod gerekenler.
+const DIL_KODLARI = { pt: 'pt-BR', zh: 'zh-Hans' };
 
 const METINLER = {
   tr: {
@@ -68,6 +74,15 @@ const METINLER = {
     ogr5Hazir: 'Küre cebinde. İleri Görüş’e bas ya da F.',
     ogr5Ok: 'Ok yolu gösteriyor. Hadi boya!',
     ogr5Tamam: 'Hazırsın! Her küre bir kez gösterir.',
+    zorDugme: 'Challenge', zorDonusYok: 'Dönüş Yok', zorKural: 'Boya kurur, duvar olur. Geri al yok.',
+    zorIlk: 'Boyadığın yer hemen kurur ve duvar olur. Geri al yok, yalnız Baştan. Kendini sıkıştırma!', anladim: 'Anladım',
+    zorIpucu: 'Boyan duvar olacak, yolunu iyi seç.', zorSikisti: 'Yol kalmadı! Baştan dene.', zorListe: 'Listeye dön',
+    zorSonTamam: 'Bu kutular da bitti. Usta işi!', zorSkor: 'Boya Kutusu, {tur} {n}: {h} hamlede 3 yıldız ★★★',
+    sekmeRenk: 'Renk', sekmeSekil: 'Şekil', sekmeYuz: 'Yüz', sekmeGozluk: 'Gözlük', karistir: 'Karıştır',
+    s_kare: 'Köşeli', s_yuvarlak: 'Yuvarlak', y_klasik: 'Klasik', y_iri: 'İri gözlü', y_uykulu: 'Uykulu', y_tek: 'Tek gözlü', y_cilli: 'Çilli', y_biyik: 'Bıyıklı',
+    g_yok: 'Gözlüksüz', g_yuvarlak: 'Yuvarlak cam', g_okuma: 'Okuma gözlüğü', g_kare: 'Kalın çerçeve', g_kedi: 'Kedi gözü', g_gunes: 'Güneş gözlüğü', g_kalp: 'Kalpli', g_pilot: 'Pilot', g_yildiz: 'Yıldızlı', g_yuzucu: 'Yüzücü', g_monokl: 'Tek cam', g_ucBoyut: 'Üç boyut', g_panjur: 'Panjur', g_vizor: 'Vizör', g_disli: 'Dişli', g_korsan: 'Korsan bandı', g_piksel: 'Piksel',
+    kilit2: "Bölüm {n}'{ek} 2 yıldızla bitir", kilitZor: '{tur} {n}: 3 yıldızla bitir', yeniGozluk: 'Yeni gözlük!', tak: 'Tak', takili: 'Takıldı',
+    sifirla: 'İlerlemeyi sıfırla', sifirla1: 'Yıldızların ve dolaptaki seçimlerin silinecek.', sifirla2: 'Son soru: silinsin mi? Geri gelmez.', vazgec: 'Vazgeç', devamEt: 'Devam', evetSil: 'Evet, sil', sifirlandi: 'Sıfırlandı.', renkKoru: 'Renk körü desteği',
     renk0: 'Gelincik Kırmızısı', renk1: 'Deniz Mavisi', renk2: 'Çimen Yeşili', renk3: 'Mandalina',
     renk4: 'Üzüm Moru', renk5: 'Bal Sarısı', renk6: 'Turkuaz', renk7: 'Şeker Pembesi',
     renk8: 'Kakao', renk9: 'Gök Mavisi', renk10: 'Fıstık Yeşili'
@@ -136,6 +151,15 @@ const METINLER = {
     ogr5Hazir: 'Orb pocketed. Press Foresight or F.',
     ogr5Ok: 'The arrow shows the way. Go paint!',
     ogr5Tamam: 'You are set! Each orb shows once.',
+    zorDugme: 'Challenge', zorDonusYok: 'No Way Back', zorKural: 'Paint dries into walls. No undo.',
+    zorIlk: 'Your paint dries at once and turns into a wall. No undo, only Restart. Don’t box yourself in!', anladim: 'Got it',
+    zorIpucu: 'Your trail becomes a wall. Choose well.', zorSikisti: 'Boxed in! Hit Restart.', zorListe: 'Back to list',
+    zorSonTamam: 'Those boxes are done too. Masterful!', zorSkor: 'Paint Box, {tur} {n}: 3 stars in {h} moves ★★★',
+    sekmeRenk: 'Paint', sekmeSekil: 'Shape', sekmeYuz: 'Face', sekmeGozluk: 'Glasses', karistir: 'Shuffle',
+    s_kare: 'Square', s_yuvarlak: 'Round', y_klasik: 'Classic', y_iri: 'Big eyes', y_uykulu: 'Sleepy', y_tek: 'Cyclops', y_cilli: 'Freckles', y_biyik: 'Moustache',
+    g_yok: 'No glasses', g_yuvarlak: 'Round rims', g_okuma: 'Half-moons', g_kare: 'Thick frames', g_kedi: 'Cat eyes', g_gunes: 'Shades', g_kalp: 'Hearts', g_pilot: 'Aviators', g_yildiz: 'Stars', g_yuzucu: 'Swim goggles', g_monokl: 'Monocle', g_ucBoyut: '3D glasses', g_panjur: 'Shutters', g_vizor: 'Visor', g_disli: 'Cogwheels', g_korsan: 'Eyepatch', g_piksel: 'Pixels',
+    kilit2: 'Finish level {n} with 2 stars', kilitZor: '{tur} {n}: finish with 3 stars', yeniGozluk: 'New glasses!', tak: 'Wear', takili: 'Wearing',
+    sifirla: 'Reset progress', sifirla1: 'Your stars and wardrobe picks will be erased.', sifirla2: 'Last check: erase it? No way back.', vazgec: 'Cancel', devamEt: 'Continue', evetSil: 'Yes, erase', sifirlandi: 'Reset done.', renkKoru: 'Colour-blind aid',
     renk0: 'Poppy Red', renk1: 'Sea Blue', renk2: 'Grass Green', renk3: 'Tangerine',
     renk4: 'Grape Purple', renk5: 'Honey Yellow', renk6: 'Turquoise', renk7: 'Candy Pink',
     renk8: 'Cocoa', renk9: 'Sky Blue', renk10: 'Pistachio'
@@ -150,9 +174,10 @@ let dil = 'tr';
 let dokunmatik = typeof window !== 'undefined' && !!window.matchMedia &&
   window.matchMedia('(pointer: coarse)').matches;
 
-// Tarayıcı Türkçe ise Türkçe, değilse İngilizce.
+// Tarayıcının dili varsa o, yoksa İngilizce.
 function ilkDil(tarayiciDili) {
-  return String(tarayiciDili || '').toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  const kisa = String(tarayiciDili || '').toLowerCase().split(/[-_]/)[0];
+  return Object.prototype.hasOwnProperty.call(DIL_ADLARI, kisa) ? kisa : 'en';
 }
 
 function metin(anahtar, degerler) {

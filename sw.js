@@ -1,11 +1,11 @@
 // İnternetsiz oynama. Önce ağ denenir (yeni sürüm hemen ulaşsın), olmazsa saklanan kopya.
 
-const SURUM = '42324d49d678'; // paketle.ps1 içerik özetini yazar
+const SURUM = '4a8750a1d87f'; // paketle.ps1 içerik özetini yazar
 const ON_EK = 'boyakutusu-';
 const DEPO = ON_EK + SURUM;
 const BEKLEME = 4000; // çok yavaş ağda saklanan kopyaya geçme süresi (ms)
-const DOSYALAR = ['./', 'index.html', 'stil.css', 'kurallar.js', 'bolumler.js', 'dil.js', 'dolap.js',
-  'kayit.js', 'ses.js', 'ipucu.js', 'cizim.js', 'yuz.js', 'kutlama.js', 'paylas.js', 'oyun.js', 'yetenek.js',
+const DOSYALAR = ['./', 'index.html', 'stil.css', 'kurallar.js', 'bolumler.js', 'zorluk.js', 'dil.js', 'diller.js', 'dolap.js',
+  'kayit.js', 'ses.js', 'ipucu.js', 'cizim.js', 'susler.js', 'yuz.js', 'kutlama.js', 'paylas.js', 'oyun.js', 'yetenek.js',
   'ogretici.js', 'ekranlar.js', 'kurulum.js', 'manifest.webmanifest', 'favicon.png',
   'apple-touch-icon.png', 'ikon-192.png', 'ikon-512.png', 'ikon-maskable-512.png'];
 

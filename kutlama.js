@@ -274,7 +274,7 @@ const Kutlama = (function () {
     // Kendi boyasının üstünde seçilsin diye açık bir çerçeve.
     c.fillStyle = GORUNUM.zemin;
     c.beginPath();
-    kutuYolu(c, kb * 0.07, kb * 0.0, kb * 0.86, kb * 0.97, [kb * 0.22, kb * 0.22, kb * 0.22, kb * 0.22]);
+    govdeYolu(c, KUP_GIYIM.sekil, kb * 0.07, kb * 0.0, kb * 0.86, kb * 0.97, kb * 0.22, kb * 0.8);
     c.fill();
     kupCiz(c, kb, { renk: renk, kare: { x: 0, y: 0 }, bakis: faz < 0.5 ? 'yukari' : 'asagi',
       ezilme: faz < 0.2 ? faz * 5 : 0,

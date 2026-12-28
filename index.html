@@ -40,13 +40,10 @@
         <button type="button" id="oynaDugmesi" class="ana"></button>
         <button type="button" id="bolumlerDugmesi" data-git="bolumler" data-metin="bolumler"></button>
         <button type="button" id="dolapDugmesi" data-git="dolap"></button>
+        <button type="button" id="zorDugmesi" data-git="zor" data-metin="zorDugme"></button>
         <button type="button" id="nasilDugmesi" data-metin="nasil"></button>
         <button type="button" id="ayarlarDugmesi" data-git="ayarlar" data-metin="ayarlar"></button>
         <button type="button" id="paylasDugmesi" hidden></button>
-      </div>
-      <div class="secim" role="group" data-etiket="dilSec">
-        <button type="button" data-dil="tr"></button>
-        <button type="button" data-dil="en"></button>
       </div>
     </div>
   </main>
@@ -56,7 +53,15 @@
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
       <h2 data-baslik="bolumler"></h2>
     </div>
-    <nav id="bolumSecici" data-etiket="bolumler"></nav>
+    <nav id="bolumSecici" class="secici" data-etiket="bolumler"></nav>
+  </main>
+
+  <main id="ekran-zor" class="ekran" hidden>
+    <div class="ust">
+      <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
+      <h2 data-baslik="zorDugme"></h2>
+    </div>
+    <div id="zorListesi"></div>
   </main>
 
   <main id="ekran-dolap" class="ekran" hidden>
@@ -64,9 +69,26 @@
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
       <h2 data-baslik="dolap"></h2>
     </div>
+    <!-- Dik ekranda bu iki kutu yok sayılır (display: contents); yan telefonda iki sütun olur. -->
+    <div class="dolapSol">
     <div id="onizleme" role="img"><div class="kucukTahta" id="onizlemeKabi"><canvas id="onizlemeTuvali"></canvas></div></div>
-    <p id="secilenAd"></p>
-    <div id="renkListesi"></div>
+    <p id="secilenAd" aria-live="polite"></p>
+    <button type="button" id="karistirDugmesi" data-metin="karistir"></button>
+    </div>
+    <div class="dolapSag">
+    <div class="sekmeler" role="tablist">
+      <button type="button" role="tab" data-sekme="renk" data-metin="sekmeRenk"></button>
+      <button type="button" role="tab" data-sekme="sekil" data-metin="sekmeSekil"></button>
+      <button type="button" role="tab" data-sekme="yuz" data-metin="sekmeYuz"></button>
+      <button type="button" role="tab" data-sekme="gozluk" data-metin="sekmeGozluk"></button>
+    </div>
+    <div id="raflar">
+      <div id="renkListesi" class="raf"></div>
+      <div id="sekilListesi" class="raf" hidden></div>
+      <div id="yuzListesi" class="raf" hidden></div>
+      <div id="gozlukListesi" class="raf" hidden></div>
+    </div>
+    </div>
   </main>
 
   <main id="ekran-ayarlar" class="ekran" hidden>
@@ -84,16 +106,22 @@
       <output id="efektYuzde" for="efektKaydirici"></output>
       <input type="range" id="efektKaydirici" min="0" max="100" step="1">
     </div>
-    <div class="ayar" id="titresimAyari" hidden>
-      <span data-metin="titresim"></span>
-      <button type="button" id="titresimDugmesi"></button>
-    </div>
     <p class="ipucu" data-metin="ayarIpucu"></p>
-    <h3 data-metin="dilSec"></h3>
-    <div class="secim" role="group" data-etiket="dilSec">
-      <button type="button" data-dil="tr"></button>
-      <button type="button" data-dil="en"></button>
+    <div class="ayar anahtar" id="titresimAyari" hidden>
+      <span data-metin="titresim"></span>
+      <button type="button" id="titresimDugmesi" class="anahtarDugmesi"></button>
     </div>
+    <div class="ayar anahtar">
+      <span data-metin="renkKoru"></span>
+      <button type="button" id="desenDugmesi" class="anahtarDugmesi"></button>
+    </div>
+    <div class="ayar anahtar">
+      <span data-metin="dilSec"></span>
+      <button type="button" id="dilDugmesi" aria-expanded="false" aria-controls="dilListesi"><span id="dilAdi"></span><b aria-hidden="true">▾</b></button>
+    </div>
+    <div id="dilListesi" role="group" data-etiket="dilSec" hidden></div>
+    <button type="button" id="sifirlaDugmesi" data-metin="sifirla"></button>
+    <p id="sifirlandi" role="status"></p>
   </main>
 
   <main id="ekran-oyun" class="ekran" hidden>
@@ -101,7 +129,7 @@
       <button type="button" class="simgeli" data-git="menu" data-etiket="menu"><i data-simge="menu"></i></button>
       <h2 id="oyunBaslik"></h2>
       <div class="ustSag">
-        <button type="button" class="simgeli yalnizBolum" data-git="bolumler" data-etiket="bolumler"><i data-simge="bolumler"></i></button>
+        <button type="button" class="simgeli yalnizBolum" id="bolumDugmesi" data-etiket="bolumler"><i data-simge="bolumler"></i></button>
         <button type="button" class="simgeli yalnizBolum" id="muzikDugmesi" data-etiket="muzik"><i data-simge="muzik"></i></button>
         <button type="button" class="simgeli yalnizBolum" id="efektDugmesi" data-etiket="efektler"><i data-simge="efekt"></i></button>
         <button type="button" class="yalnizOgretici" id="atlaDugmesi" data-metin="atla"></button>
@@ -163,6 +191,7 @@
             <g class="kapak"><ellipse cx="56" cy="31" rx="33" ry="11"/><ellipse class="kapakBoya" cx="56" cy="30" rx="17" ry="5"/></g>
           </svg>
           <p><span id="odulYazisi"></span> <span id="odulRengi"></span></p>
+          <div id="yeniGozlukler"></div>
           <div id="yeniDugmeleri" class="dugmeler">
             <button type="button" id="kullanDugmesi" class="ana"></button>
             <button type="button" data-git="dolap" data-metin="dolabaGit"></button>
@@ -178,14 +207,24 @@
     </div>
   </main>
 
+  <div id="soru" role="alertdialog" aria-modal="true" aria-labelledby="soruYazisi" hidden>
+    <div class="kart">
+      <p id="soruYazisi"></p>
+      <div id="soruDugmeleri" class="dugmeler"></div>
+    </div>
+  </div>
+
   <script src="kurallar.js"></script>
   <script src="bolumler.js"></script>
+  <script src="zorluk.js"></script>
   <script src="dil.js"></script>
+  <script src="diller.js"></script>
   <script src="dolap.js"></script>
   <script src="kayit.js"></script>
   <script src="ses.js"></script>
   <script src="ipucu.js"></script>
   <script src="cizim.js"></script>
+  <script src="susler.js"></script>
   <script src="yuz.js"></script>
   <script src="kutlama.js"></script>
   <script src="paylas.js"></script>

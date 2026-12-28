@@ -34,7 +34,8 @@ function bolumOku(harita) {
 }
 
 // Kareyi duvara çarpana kadar kaydırır. Geçilen kareleri sırayla verir.
-function kaydir(bolum, konum, yon) {
+// kapali: kurumuş boya (meydan okuma); o kareler de duvar sayılır.
+function kaydir(bolum, konum, yon, kapali) {
   const adim = YONLER[yon];
   let x = konum % bolum.en;
   let y = Math.floor(konum / bolum.en);
@@ -44,7 +45,7 @@ function kaydir(bolum, konum, yon) {
     y += adim.y;
     if (x < 0 || y < 0 || x >= bolum.en || y >= bolum.boy) break;
     const no = y * bolum.en + x;
-    if (bolum.duvar[no]) break;
+    if (bolum.duvar[no] || (kapali && kapali.has(no))) break;
     gecilen.push(no);
   }
   const durak = gecilen.length ? gecilen[gecilen.length - 1] : konum;
@@ -64,7 +65,7 @@ function durumOlustur(bolum) {
 
 // Hamleyi uygular. Kare kımıldamıyorsa null döner ve hamle sayılmaz.
 function hamleYap(bolum, durum, yon) {
-  const sonuc = kaydir(bolum, durum.konum, yon);
+  const sonuc = kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null);
   if (sonuc.gecilen.length === 0) return null;
   durum.gecmis.push({ konum: durum.konum, boyali: new Set(durum.boyali), kureSayisi: durum.kureler.length });
   // Kürenin üstünden geçmek yeter; durmak gerekmez.
@@ -76,6 +77,13 @@ function hamleYap(bolum, durum, yon) {
   durum.konum = sonuc.durak;
   durum.hamle += 1;
   return sonuc;
+}
+
+// Gidilecek bir yön kaldı mı? (Kurumuş boyada kare sıkışabilir.)
+function hareketVar(bolum, durum) {
+  return Object.keys(YONLER).some(function (yon) {
+    return kaydir(bolum, durum.konum, yon, bolum.kurur ? durum.boyali : null).gecilen.length > 0;
+  });
 }
 
 function geriAl(durum) {

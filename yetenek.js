@@ -72,8 +72,13 @@ function yetenekCiz() {
 // Mesaj satırı: ipucu, yoksa sayaç ya da küre tanıtımı, yoksa kısa yardım.
 function mesajCiz() {
   let yazi = '', onemli = true;
-  if (mod === 'bolum' && odulSorusu) { // oyuncu ödül rozetine dokundu
+  if (mod !== 'ogretici' && odulSorusu) { // oyuncu ödül rozetine dokundu
     satirYaz(odulCumlesi(), true);
+    return;
+  }
+  if (mod === 'zor') {
+    const sikisti = !animasyon && sikistiMi();
+    satirYaz(sikisti ? metin('zorSikisti') : durum.hamle === 0 ? metin('zorIpucu') : '', sikisti);
     return;
   }
   // İki tanıtım aynı bölüme düşerse sırayla: önce sayaç, sonra küre.

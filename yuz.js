@@ -16,7 +16,7 @@ function kirpiyorMu(simdi) {
 }
 
 // g: { girdi, uyandi, kayma: {basla, uzunluk, yon}, inis: {t, uzunluk}, engel: {t, yon},
-//      kure (alındığı an), yakin: {x, y}, ipucu: yön, kaygili, bitis: yıldız, renkSevinci: an }
+//      kure (alındığı an), yakin: {x, y}, ipucu: yön, kaygili, sikisti, bitis: yıldız, renkSevinci: an }
 // sakin: hareket azaltma açık — ifade kalır, oynama olmaz.
 function yuzHesapla(g, simdi, sakin) {
   const y = { hal: 'normal', goz: 'acik', kas: '', agiz: '', bak: { x: 0, y: 0 }, sx: 1, sy: 1, dx: 0, dy: 0, don: 0, z: -1 };
@@ -42,6 +42,10 @@ function yuzHesapla(g, simdi, sakin) {
     if (g.bitis === 3) { y.goz = 'mutlu'; y.agiz = 'buyukGulus'; y.dy = -Math.abs(dalga(190)) * 0.12; }
     else if (g.bitis === 2) { y.goz = 'mutlu'; y.agiz = 'gulus'; }
     else { y.kas = 'uzgun'; y.agiz = 'buruk'; y.bak = { x: 0, y: 0.5 }; } // üzgün ama cana yakın
+    return y;
+  }
+  if (g.sikisti) { // kurumuş boyada yol kalmadı
+    y.hal = 'sikisti'; y.kas = 'uzgun'; y.agiz = 'buruk'; y.bak = { x: 0, y: 0.6 };
     return y;
   }
   const engel = g.engel ? gecen(g.engel.t) : Infinity;
