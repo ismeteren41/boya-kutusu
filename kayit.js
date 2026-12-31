@@ -54,11 +54,15 @@ function kayitDuzelt(ham) {
   yeni.titresim = eski.titresim !== false; // eski kayıtta yok: açık gelir
   yeni.zorGoruldu = eski.zorGoruldu === true; // meydan okuma açıklaması bir kez
   yeni.desen = eski.desen === true; // renk körü desteği: varsayılan kapalı
+  yeni.animasyon = eski.animasyon !== false; // eski kayıtta yok: açık gelir
+  yeni.istatistik = istatistikDuzelt(eski.istatistik);
+  // Altın kutlama son hâline kadar görüldü mü (yalnız hak edildiyse anlamlı).
+  yeni.altinGoruldu = eski.altinGoruldu === true && kusursuzMu(yeni.yildiz, yeni.zor);
   yeni.dil = typeof eski.dil === 'string' && Object.prototype.hasOwnProperty.call(DIL_ADLARI, eski.dil) ? eski.dil : null;
   yeni.sekil = SEKILLER.includes(eski.sekil) ? eski.sekil : SEKILLER[0];
   yeni.yuzTipi = YUZLER.includes(eski.yuzTipi) ? eski.yuzTipi : YUZLER[0];
   yeni.gozluk = acikGozlukler(yeni.yildiz, yeni.zor).includes(eski.gozluk) ? eski.gozluk : 'yok';
-  yeni.renk = acikRenkler(yeni.yildiz).includes(eski.renk) ? eski.renk : 0;
+  yeni.renk = acikRenkler(yeni.yildiz, yeni.zor).includes(eski.renk) ? eski.renk : 0;
   ['muzik', 'efekt'].forEach(function (ad) {
     // Eski kayıtta yalnız true/false vardı: false olan sessiz gelir.
     const duzey = sayi(eski[ad + 'Duzeyi'], 0, 100, eski[ad] === false ? 0 : SES_VARSAYILAN[ad]);
@@ -70,10 +74,10 @@ function kayitDuzelt(ham) {
   return yeni;
 }
 
-// "İlerlemeyi sıfırla": yalnız tercihler (dil, ses, titreşim, desen) kalır.
+// "İlerlemeyi sıfırla": yalnız tercihler (dil, ses, titreşim, desen, animasyon) kalır.
 function kayitSifirla(eski) {
   const kalan = {};
-  ['dil', 'muzikDuzeyi', 'muzikOnceki', 'efektDuzeyi', 'efektOnceki', 'titresim', 'desen'].forEach(function (ad) {
+  ['dil', 'muzikDuzeyi', 'muzikOnceki', 'efektDuzeyi', 'efektOnceki', 'titresim', 'desen', 'animasyon'].forEach(function (ad) {
     kalan[ad] = eski[ad];
   });
   return kayitDuzelt(kalan);

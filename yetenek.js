@@ -75,6 +75,10 @@ function yetenekCiz() {
 // Mesaj satırı: ipucu, yoksa sayaç ya da küre tanıtımı, yoksa kısa yardım.
 function mesajCiz() {
   let yazi = '', onemli = true;
+  if (mod !== 'ogretici' && sayimSorusu) { // oyuncu istatistik şeridine dokundu
+    satirYaz(sayimCumlesi(), true);
+    return;
+  }
   if (mod !== 'ogretici' && odulSorusu) { // oyuncu ödül rozetine dokundu
     satirYaz(odulCumlesi(), true);
     return;

@@ -134,6 +134,10 @@
       <button type="button" id="desenDugmesi" class="anahtarDugmesi"></button>
     </div>
     <div class="ayar anahtar">
+      <span data-metin="animasyonlar"></span>
+      <button type="button" id="animasyonDugmesi" class="anahtarDugmesi"></button>
+    </div>
+    <div class="ayar anahtar">
       <span data-metin="dilSec"></span>
       <button type="button" id="dilDugmesi" aria-expanded="false" aria-controls="dilListesi"><span id="dilAdi"></span><b aria-hidden="true">▾</b></button>
     </div>
@@ -148,8 +152,13 @@
       <button type="button" data-geri><i data-simge="geri"></i><span data-metin="geri"></span></button>
       <h2 data-baslik="basarimlar"></h2>
     </div>
+    <div class="sekmeler" role="tablist">
+      <button type="button" role="tab" data-defter="basarim" data-metin="basarimlar"></button>
+      <button type="button" role="tab" data-defter="istatistik" data-metin="istatistik"></button>
+    </div>
     <p id="basarimSayisi"></p>
     <ul id="basarimListesi"></ul>
+    <div id="istatistikKutusu" hidden></div>
   </main>
 
   <div id="basarimBildirimi" role="status" hidden><canvas aria-hidden="true"></canvas><span><small></small><b></b></span></div>
@@ -178,6 +187,10 @@
         <span class="tupKapagi"></span>
         <b>+1</b>
       </div>
+      <!-- Bu levelin yenilgi, baştan ve geri alma sayıları; dokununca mesaj satırında yazıyla. -->
+      <button type="button" id="sayimSeridi" class="yalnizBolum">
+        <span data-say="yenilgi"><b></b></span><span data-say="bastan"><b></b></span><span data-say="geri"><b></b></span>
+      </button>
       <button type="button" id="odulCipi" class="yalnizBolum"></button>
     </section>
 
@@ -211,6 +224,7 @@
         <strong id="kusursuz" hidden></strong>
         <p id="bitisYazi"></p>
         <p id="bitisEk"></p>
+        <p id="bitisSayim"></p>
         <div id="odulKutusu">
           <!-- Açılan boya kutusu: kapak yana devrilir, içinde yeni renk. -->
           <svg id="boyaKutusuResmi" viewBox="0 0 120 84" aria-hidden="true" hidden>
@@ -248,6 +262,34 @@
     </div>
   </div>
 
+  <!-- Kusursuz kutlaması (altin.js). -->
+  <div id="altin" role="dialog" aria-modal="true" aria-labelledby="altinBaslik" tabindex="-1" hidden>
+    <canvas id="altinTuvali" aria-hidden="true"></canvas>
+    <div id="altinSahne"></div>
+    <div id="altinAlt">
+      <h2 id="altinBaslik"></h2>
+      <div id="altinOdulu">
+        <p id="altinYazi"></p>
+        <div class="altinOduller">
+          <figure><span id="altinTeneke" class="altinKutu"></span><figcaption id="altinBoyaAdi"></figcaption></figure>
+          <figure><canvas id="altinGozlukResmi" aria-hidden="true"></canvas><figcaption id="altinGozlukAdi"></figcaption></figure>
+        </div>
+        <div class="dugmeler">
+          <button type="button" id="altinKapat"></button>
+          <button type="button" id="altinKullan" class="ana"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Altın teneke boyasının geçişi (stil.css: .altinKutu). -->
+  <svg aria-hidden="true" style="position:absolute;top:0;left:0;width:0;height:0">
+    <defs><linearGradient id="altinGecisiSvg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b58c0c"/><stop offset="0.3" stop-color="#fff0a8"/><stop offset="0.5" stop-color="#d9b02a"/>
+      <stop offset="0.72" stop-color="#fff0a8"/><stop offset="1" stop-color="#a57c08"/>
+    </linearGradient></defs>
+  </svg>
+
   <div id="soru" role="alertdialog" aria-modal="true" aria-labelledby="soruYazisi" hidden>
     <div class="kart">
       <p id="soruYazisi"></p>
@@ -262,6 +304,7 @@
   <script src="diller.js"></script>
   <script src="dolap.js"></script>
   <script src="basarim.js"></script>
+  <script src="istatistik.js"></script>
   <script src="kayit.js"></script>
   <script src="ses.js"></script>
   <script src="ipucu.js"></script>
@@ -270,6 +313,7 @@
   <script src="susler.js"></script>
   <script src="yuz.js"></script>
   <script src="kutlama.js"></script>
+  <script src="altin.js"></script>
   <script src="paylas.js"></script>
   <script src="oyun.js"></script>
   <script src="yetenek.js"></script>

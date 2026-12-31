@@ -403,10 +403,10 @@ kbd { font-family: inherit; font-size: 0.72rem; border: 1px solid; border-radius
 @keyframes kon { from { transform: translateY(-26px) scale(1.7); opacity: 0; } }
 @keyframes karar { from { opacity: 0; } }
 @keyframes nabiz { 0% { opacity: 0.9; transform: scale(0.97); } 60%, 100% { opacity: 0; transform: scale(1.06, 1.18); } }
-@media (prefers-reduced-motion: reduce) {
-  .kart, .yildizlar svg.yildiz, #boyaKutusuResmi .kapak, #yetenekDugmesi::after, #karartma { animation: none !important; }
-  #tupBoya { transition: none; }
-}
+/* Ayarlar'da Animasyonlar kapalı (kök öğede .sade): süsler durur. Kare yine kayar (oyun.js). */
+.sade .kart, .sade .yildizlar svg.yildiz, .sade #boyaKutusuResmi .kapak, .sade #yetenekDugmesi::after, .sade #karartma,
+.sade #basarimBildirimi { animation: none !important; }
+.sade #tupBoya, .sade #altinBaslik, .sade #altinOdulu { transition: none !important; }
 /* Kısa telefon: menü kaydırmadan sığsın. */
 @media (max-height: 700px) and (max-width: 819px) {
   #ekran-menu, .vitrin, .yan { gap: 8px; }
@@ -717,6 +717,95 @@ button#oyunBaslik:disabled { cursor: default; }
 #basarimBildirimi span { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 #basarimBildirimi small { font-size: 0.75rem; }
 @keyframes bildirimIn { from { opacity: 0; translate: 0 -30px; } }
-@media (prefers-reduced-motion: reduce) { #basarimBildirimi { animation: none; } }
 @media (max-height: 700px) and (max-width: 819px) { #ayarlarDugmesi { width: 56px; height: 56px; } #basarimDugmesi { min-height: 44px; } }
 @media (orientation: landscape) and (max-height: 560px) { #ekran-menu #ayarlarDugmesi { width: 54px; height: 54px; } #ekran-menu #basarimDugmesi { min-height: 44px; } #ekran-menu #basarimDugmesi svg { height: 28px; } }
+
+/* ---- İstatistik şeridi: oyun satırında üç küçük sayı, alt alta. Sessiz; tahtadan yer almaz. ---- */
+#sayimSeridi { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; flex-shrink: 0; margin-left: auto; min-width: 34px; min-height: 48px; padding: 1px 2px; background: transparent; color: var(--soluk); }
+#sayimSeridi span { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; line-height: 14px; font-variant-numeric: tabular-nums; }
+#sayimSeridi svg { width: 13px; height: 13px; }
+#boyaSayaci + #sayimSeridi { margin-left: 0; }
+#boyaSayaci[hidden] + #sayimSeridi { margin-left: auto; }
+#sayimSeridi + #odulCipi { margin-left: 0; }
+.kacanYildiz .cizgiYildiz { stroke: var(--mat); stroke-width: 1; fill: currentColor; }
+.kart p#bitisSayim { margin: 0 0 8px; font-size: 0.85rem; line-height: 1.2; color: var(--murekkepSoluk); }
+.kart p#bitisEk:not([hidden]) { margin-bottom: 4px; }
+@media (max-width: 380px) and (orientation: portrait) {
+  .bilgi { gap: 4px; }
+  #boyaSayaci { min-width: 58px; }
+  #boyaSayaci > b { display: none; }
+  #sayimSeridi { min-width: 30px; }
+}
+
+/* Yan telefon: yan sütunda boş yer var; sayılar alt satıra yatay iner, boya tüpü daralmaz. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .bilgi { flex-wrap: wrap; row-gap: 2px; }
+  #sayimSeridi { order: 2; flex: 0 0 100%; flex-direction: row; justify-content: flex-end; gap: 14px; min-height: 32px; margin: 0; }
+  .bilgi > #odulCipi { margin-left: auto; }
+}
+
+/* ---- Başarımlar | İstatistik: defter. ---- */
+#ekran-basarimlar > .sekmeler { width: min(100%, 340px); align-self: center; }
+#ekran-basarimlar > .sekmeler button { max-width: 170px; }
+#basarimSayisi { margin-top: 0; }
+#basarimListesi li.altin { grid-column: 1 / -1; margin: 6px -6px 0; padding: 9px 6px; border: 2px solid #b58c0c; border-radius: 8px 12px 9px 13px; background: #f7e6a6; }
+#basarimListesi li.altin b { opacity: 1; color: #5f4300; }
+#basarimListesi li.altin.acik { cursor: pointer; }
+#basarimListesi li.altin:focus-visible { outline: 3px solid #0b62a8; }
+#istatistikKutusu { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; margin-bottom: auto; }
+.istBos { margin: 24px auto; max-width: 20em; padding: 12px 18px; text-align: center; background: var(--kraft); color: var(--murekkep); transform: rotate(-1.2deg); }
+.istToplam { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.istToplam div { display: flex; flex-direction: column; align-items: center; padding: 6px 2px 5px; background: var(--kraft); color: var(--murekkep); text-align: center; transform: rotate(-1.5deg); }
+.istToplam div:nth-child(even) { transform: rotate(1.3deg); }
+.istToplam svg { width: 18px; height: 18px; }
+.istToplam .kacanYildiz .cizgiYildiz, .istDefter .kacanYildiz .cizgiYildiz { stroke: var(--kraft); }
+.istToplam dd { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.istToplam dd.uzun { font-size: 1.05rem; }
+.istToplam dd.cokUzun { font-size: 0.82rem; letter-spacing: -0.02em; }
+.istToplam dt { font-size: 0.75rem; line-height: 1.15; overflow-wrap: anywhere; }
+.istDefter { padding: 4px 8px 10px; background: var(--kagit); color: var(--murekkep); border-radius: 6px 14px 8px 12px; border-left: 8px solid #8a5a2e; }
+.istSatir { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 38px); align-items: center; width: 100%; padding: 5px 0; border-bottom: 1px solid rgba(23, 35, 31, 0.18); }
+.istSatir .sayi { justify-self: center; font-variant-numeric: tabular-nums; }
+.istSatir .sayi.uzun { font-size: 0.7rem; letter-spacing: -0.02em; }
+.istBaslik svg { width: 17px; height: 17px; }
+button.istBolum { gap: 0; padding: 4px 0; background: transparent; border-radius: 0; min-height: 44px; text-align: left; }
+button.istBolum .ad { display: flex; align-items: center; gap: 6px; min-width: 0; }
+button.istBolum .ad canvas { flex-shrink: 0; }
+button.istBolum .ad b { min-width: 0; line-height: 1.1; overflow-wrap: anywhere; }
+button.istBolum[aria-expanded="true"] { background: var(--kraft); }
+.istLevel { padding-left: 34px; font-size: 0.92rem; font-weight: 400; }
+.istLevel .ad { overflow-wrap: anywhere; }
+
+/* ---- Altın: dolap rafı ve büyük kutlama. ---- */
+#renkListesi h3.altinBaslik { background: #f2c230; }
+.altinKutu .teneke .etiket, .altinKutu .teneke .boyaYuzu, .altinKutu .teneke .akinti { fill: url(#altinGecisiSvg); }
+.altinKutu.kilitli .teneke .etiket { opacity: 0.8; }
+.raf button.altinEsya .kosul { background: #f2c230; color: var(--murekkep); }
+.raf button.altinEsya::after { background: #f2c230; box-shadow: 0 4px 0 #8a6500; }
+
+#altin { position: fixed; z-index: 7; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; overflow: auto; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: #0b1d17; outline: none; cursor: pointer; touch-action: manipulation; }
+#altinTuvali { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#altinSahne { flex: 1; min-height: 190px; }
+#altinAlt { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; text-align: center; }
+#altinBaslik { display: flex; justify-content: center; margin: 0; font-size: 2.4rem; color: #f2c230; min-height: 48px; }
+#altinOdulu { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#altinYazi { margin: 0; font-weight: 700; color: var(--yazi); }
+.altinOduller { display: flex; justify-content: center; gap: 14px; }
+.altinOduller figure { display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 104px; margin: 0; padding: 6px 8px; background: var(--kagit); color: var(--murekkep); transform: rotate(-2deg); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4); }
+.altinOduller figure + figure { transform: rotate(2deg); }
+.altinOduller figcaption { font-weight: 700; font-size: 0.95rem; }
+.altinOduller .teneke { display: block; }
+#altinKullan { min-height: 50px; min-width: 150px; font-size: 1.15rem; box-shadow: 0 4px 0 #9a6a10; }
+#altinKapat { min-height: 46px; background: transparent; color: var(--yazi); box-shadow: inset 0 0 0 2px var(--kenar); }
+#altinBaslik, #altinOdulu { opacity: 0; transition: opacity 0.35s; }
+#altin.yazili #altinBaslik, #altin.odullu #altinOdulu { opacity: 1; }
+#altin:not(.odullu) #altinOdulu { visibility: hidden; }
+#altin.odullu { cursor: default; }
+@media (orientation: landscape) and (max-height: 560px) {
+  #altin { flex-direction: row; gap: 10px; }
+  #altinSahne { min-height: 0; }
+  #altinAlt { justify-content: center; width: min(46%, 360px); gap: 4px; }
+  #altinOdulu { gap: 6px; }
+  #altinBaslik { min-height: 40px; }
+}
+

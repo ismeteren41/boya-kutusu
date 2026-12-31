@@ -2,6 +2,8 @@
 // Sayıya göre çoğul değişmesin diye "Hamle: {n}" gibi kalıplar yeğlendi.
 
 METINLER.es = {
+  animasyonlar: 'Animaciones', istatistik: 'Estadísticas', istYenilgi: 'Derrotas', istBastan: 'Reinicios', istGeri: 'Deshechos', istBitirme: 'Terminados', sayimYazi: 'Este nivel: derrotas {y} · reinicios {b} · deshechos {g}', sayimZorYazi: 'Este nivel: derrotas {y} · reinicios {b}', istBos: 'Aún no hay nada. Juega un nivel y aquí se irán sumando.', istToplam: 'Total',
+  basarim_kusursuz: 'Impecable', basarimKosul_kusursuz: 'Consigue 3 estrellas en los 100 niveles y en los 10 Challenge', g_altin: 'Corona de diamantes', renkAltin: 'Oro', altinRaf: 'Premio impecable', kilitAltin: 'Consigue 3 estrellas en todos los niveles y Challenge', altinYazi: '100 niveles, 10 Challenge: ¡todo con tres estrellas!', altinKullan: 'Usar ya', altinKapat: 'Cerrar', altinIzle: 'Ver otra vez',
   basla: 'Empezar', kilitOnce: 'Acaba antes el nivel {n}', s_ucgen: 'Triángulo',
   yer1: 'Puerto', yer2: 'Bosque', yer3: 'Desierto', yer4: 'Ciudad nocturna', yer5: 'Colmena', yer6: 'Fondo del mar', yer7: 'Confitería', yer8: 'Mina', yer9: 'Cielo', yer10: 'Castillo gris',
   hikayeGiris: 'Una noche, Nube Gris abrió la caja, robó los colores y los escondió por el mundo. Todo lo que tocaba se volvía gris.',
@@ -104,6 +106,8 @@ METINLER.es = {
 };
 
 METINLER.pt = {
+  animasyonlar: 'Animações', istatistik: 'Estatísticas', istYenilgi: 'Derrotas', istBastan: 'Reinícios', istGeri: 'Desfazer', istBitirme: 'Concluídos', sayimYazi: 'Este nível: derrotas {y} · reinícios {b} · desfazer {g}', sayimZorYazi: 'Este nível: derrotas {y} · reinícios {b}', istBos: 'Nada ainda. Jogue um nível e os números aparecem aqui.', istToplam: 'Total',
+  basarim_kusursuz: 'Impecável', basarimKosul_kusursuz: 'Ganhe 3 estrelas nos 100 níveis e nos 10 Challenge', g_altin: 'Coroa de diamante', renkAltin: 'Ouro', altinRaf: 'Prêmio impecável', kilitAltin: 'Ganhe 3 estrelas em todos os níveis e Challenge', altinYazi: '100 níveis, 10 Challenge: tudo com três estrelas!', altinKullan: 'Usar já', altinKapat: 'Fechar', altinIzle: 'Ver de novo',
   basla: 'Começar', kilitOnce: 'Termine antes a fase {n}', s_ucgen: 'Triângulo',
   yer1: 'Porto', yer2: 'Floresta', yer3: 'Deserto', yer4: 'Cidade noturna', yer5: 'Colmeia', yer6: 'Fundo do mar', yer7: 'Doceria', yer8: 'Mina', yer9: 'Céu', yer10: 'Castelo cinza',
   hikayeGiris: 'Uma noite, Nuvem Cinza abriu a caixa, roubou as cores e as escondeu pelo mundo. Tudo por onde passou ficou cinza.',
@@ -206,6 +210,8 @@ METINLER.pt = {
 };
 
 METINLER.fr = {
+  animasyonlar: 'Animations', istatistik: 'Statistiques', istYenilgi: 'Échecs', istBastan: 'Reprises', istGeri: 'Annulations', istBitirme: 'Réussites', sayimYazi: 'Ce niveau : échecs {y} · reprises {b} · annulations {g}', sayimZorYazi: 'Ce niveau : échecs {y} · reprises {b}', istBos: 'Rien pour l’instant. Joue un niveau, les chiffres viendront ici.', istToplam: 'Total',
+  basarim_kusursuz: 'Sans faute', basarimKosul_kusursuz: 'Obtiens 3 étoiles aux 100 niveaux et aux 10 Challenge', g_altin: 'Couronne de diamant', renkAltin: 'Or', altinRaf: 'Prix sans faute', kilitAltin: 'Obtiens 3 étoiles à tous les niveaux et Challenge', altinYazi: '100 niveaux, 10 Challenge : trois étoiles partout !', altinKullan: 'Utiliser', altinKapat: 'Fermer', altinIzle: 'Revoir',
   basla: 'Commencer', kilitOnce: 'Finis d’abord le niveau {n}', s_ucgen: 'Triangle',
   yer1: 'Port', yer2: 'Forêt', yer3: 'Désert', yer4: 'Ville de nuit', yer5: 'Ruche', yer6: 'Sous la mer', yer7: 'Confiserie', yer8: 'Mine', yer9: 'Ciel', yer10: 'Château gris',
   hikayeGiris: 'Une nuit, Nuage Gris a ouvert la boîte, volé les couleurs et les a cachées dans le monde. Tout devint gris sur son passage.',
@@ -308,6 +314,8 @@ METINLER.fr = {
 };
 
 METINLER.de = {
+  animasyonlar: 'Animationen', istatistik: 'Statistik', istYenilgi: 'Verpatzt', istBastan: 'Neustarts', istGeri: 'Rückzüge', istBitirme: 'Geschafft', sayimYazi: 'Dieses Level: verpatzt {y} · Neustarts {b} · Rückzüge {g}', sayimZorYazi: 'Dieses Level: verpatzt {y} · Neustarts {b}', istBos: 'Noch nichts. Spiel ein Level, dann sammeln sich hier die Zahlen.', istToplam: 'Gesamt',
+  basarim_kusursuz: 'Makellos', basarimKosul_kusursuz: 'Hole 3 Sterne in allen 100 Levels und allen 10 Challenges', g_altin: 'Diamantkrone', renkAltin: 'Gold', altinRaf: 'Makellos-Preis', kilitAltin: 'Hole 3 Sterne in allen Levels und Challenges', altinYazi: '100 Level, 10 Challenges: überall drei Sterne!', altinKullan: 'Benutzen', altinKapat: 'Schließen', altinIzle: 'Nochmal ansehen',
   basla: 'Los', kilitOnce: 'Erst Level {n} schaffen', s_ucgen: 'Dreieck',
   yer1: 'Hafen', yer2: 'Wald', yer3: 'Wüste', yer4: 'Nachtstadt', yer5: 'Bienenstock', yer6: 'Meeresgrund', yer7: 'Bonbonladen', yer8: 'Bergwerk', yer9: 'Himmel', yer10: 'Graue Burg',
   hikayeGiris: 'Eines Nachts öffnete die Graue Wolke den Farbkasten, stahl die Farben und versteckte sie in der Welt. Wo sie vorbeizog, wurde alles grau.',
@@ -410,6 +418,8 @@ METINLER.de = {
 };
 
 METINLER.it = {
+  animasyonlar: 'Animazioni', istatistik: 'Statistiche', istYenilgi: 'Sconfitte', istBastan: 'Ripartenze', istGeri: 'Annullamenti', istBitirme: 'Completati', sayimYazi: 'Questo livello: sconfitte {y} · ripartenze {b} · annullamenti {g}', sayimZorYazi: 'Questo livello: sconfitte {y} · ripartenze {b}', istBos: 'Ancora niente. Gioca un livello e i numeri si raccolgono qui.', istToplam: 'Totale',
+  basarim_kusursuz: 'Impeccabile', basarimKosul_kusursuz: 'Ottieni 3 stelle in tutti i 100 livelli e nei 10 Challenge', g_altin: 'Corona di diamanti', renkAltin: 'Oro', altinRaf: 'Premio impeccabile', kilitAltin: 'Ottieni 3 stelle in ogni livello e Challenge', altinYazi: '100 livelli, 10 Challenge: tre stelle ovunque!', altinKullan: 'Usa subito', altinKapat: 'Chiudi', altinIzle: 'Rivedi',
   basla: 'Inizia', kilitOnce: 'Prima finisci il livello {n}', s_ucgen: 'Triangolo',
   yer1: 'Porto', yer2: 'Bosco', yer3: 'Deserto', yer4: 'Città di notte', yer5: 'Alveare', yer6: 'Fondo del mare', yer7: 'Dolciumi', yer8: 'Miniera', yer9: 'Cielo', yer10: 'Castello grigio',
   hikayeGiris: 'Una notte Nuvola Grigia aprì la scatola, rubò i colori e li nascose nel mondo. Dove passava, tutto diventava grigio.',
@@ -512,6 +522,8 @@ METINLER.it = {
 };
 
 METINLER.ru = {
+  animasyonlar: 'Анимации', istatistik: 'Статистика', istYenilgi: 'Неудачи', istBastan: 'Заново', istGeri: 'Отмены', istBitirme: 'Пройдено', sayimYazi: 'Этот уровень: неудачи {y} · заново {b} · отмены {g}', sayimZorYazi: 'Этот уровень: неудачи {y} · заново {b}', istBos: 'Пока пусто. Сыграйте уровень, и числа появятся здесь.', istToplam: 'Всего',
+  basarim_kusursuz: 'Безупречно', basarimKosul_kusursuz: 'Получите 3 звезды на всех 100 уровнях и 10 Challenge', g_altin: 'Алмазная корона', renkAltin: 'Золото', altinRaf: 'Награда за безупречность', kilitAltin: 'Получите 3 звезды на всех уровнях и Challenge', altinYazi: '100 уровней, 10 Challenge: везде три звезды!', altinKullan: 'Надеть', altinKapat: 'Закрыть', altinIzle: 'Посмотреть снова',
   basla: 'Начать', kilitOnce: 'Сначала пройди уровень {n}', s_ucgen: 'Треугольник',
   yer1: 'Гавань', yer2: 'Лес', yer3: 'Пустыня', yer4: 'Ночной город', yer5: 'Улей', yer6: 'Под водой', yer7: 'Сладости', yer8: 'Шахта', yer9: 'Небо', yer10: 'Серый замок',
   hikayeGiris: 'Однажды ночью Серая Туча открыла коробку, украла краски и спрятала их по свету. Где она прошла, всё стало серым.',
@@ -614,6 +626,8 @@ METINLER.ru = {
 };
 
 METINLER.zh = {
+  animasyonlar: '动画', istatistik: '统计', istYenilgi: '失败', istBastan: '重来', istGeri: '撤销', istBitirme: '完成', sayimYazi: '本关：失败 {y} · 重来 {b} · 撤销 {g}', sayimZorYazi: '本关：失败 {y} · 重来 {b}', istBos: '还没有记录。玩一关，数字就会记在这里。', istToplam: '合计',
+  basarim_kusursuz: '完美无缺', basarimKosul_kusursuz: '100 关和 10 个 Challenge 全部拿到 3 星', g_altin: '钻石皇冠', renkAltin: '金色', altinRaf: '完美奖励', kilitAltin: '所有关卡和 Challenge 都拿到 3 星', altinYazi: '100 关，10 个 Challenge：全部三星！', altinKullan: '立即使用', altinKapat: '关闭', altinIzle: '再看一次',
   basla: '开始', kilitOnce: '请先完成第 {n} 关', s_ucgen: '三角形',
   yer1: '港口', yer2: '森林', yer3: '沙漠', yer4: '夜之城', yer5: '蜂巢', yer6: '海底', yer7: '糖果店', yer8: '矿洞', yer9: '天空', yer10: '灰城堡',
   hikayeGiris: '一天夜里，灰云打开了颜料盒，偷走颜色藏到世界各地。它飘过的地方都变成了灰色。',
@@ -716,6 +730,8 @@ METINLER.zh = {
 };
 
 METINLER.ja = {
+  animasyonlar: 'アニメーション', istatistik: '記録', istYenilgi: '失敗', istBastan: 'やり直し', istGeri: '戻し', istBitirme: 'クリア', sayimYazi: 'このレベル：失敗 {y} · やり直し {b} · 戻し {g}', sayimZorYazi: 'このレベル：失敗 {y} · やり直し {b}', istBos: 'まだ記録がありません。遊ぶとここにたまります。', istToplam: '合計',
+  basarim_kusursuz: 'パーフェクト', basarimKosul_kusursuz: '全100レベルと10のChallengeで星3つを取る', g_altin: 'ダイヤの王冠', renkAltin: 'ゴールド', altinRaf: 'パーフェクト賞', kilitAltin: 'すべてのレベルとChallengeで星3つを取る', altinYazi: '100レベル、10のChallenge：すべて星3つ！', altinKullan: 'すぐ使う', altinKapat: '閉じる', altinIzle: 'もう一度見る',
   basla: 'はじめる', kilitOnce: '先にステージ{n}をクリアしよう', s_ucgen: 'さんかく',
   yer1: 'みなと', yer2: 'もり', yer3: 'さばく', yer4: 'よるの町', yer5: 'はちの巣', yer6: 'うみの中', yer7: 'おかし屋', yer8: 'こうざん', yer9: 'そら', yer10: '灰色の城',
   hikayeGiris: 'ある夜、はいいろ雲が絵の具箱を開け、色をぬすんで世界にかくした。通った所はみんな灰色になった。',
@@ -818,6 +834,8 @@ METINLER.ja = {
 };
 
 METINLER.ko = {
+  animasyonlar: '애니메이션', istatistik: '기록', istYenilgi: '실패', istBastan: '다시', istGeri: '되돌리기', istBitirme: '완료', sayimYazi: '이 레벨: 실패 {y} · 다시 {b} · 되돌리기 {g}', sayimZorYazi: '이 레벨: 실패 {y} · 다시 {b}', istBos: '아직 기록이 없어요. 레벨을 하면 여기에 쌓여요.', istToplam: '합계',
+  basarim_kusursuz: '완벽', basarimKosul_kusursuz: '100개 레벨과 Challenge 10개 모두 별 3개 받기', g_altin: '다이아 왕관', renkAltin: '금색', altinRaf: '완벽 보상', kilitAltin: '모든 레벨과 Challenge에서 별 3개 받기', altinYazi: '레벨 100개, Challenge 10개: 모두 별 세 개!', altinKullan: '바로 쓰기', altinKapat: '닫기', altinIzle: '다시 보기',
   basla: '시작', kilitOnce: '{n}단계를 먼저 끝내요', s_ucgen: '세모',
   yer1: '항구', yer2: '숲', yer3: '사막', yer4: '밤의 도시', yer5: '벌집', yer6: '바닷속', yer7: '사탕 가게', yer8: '광산', yer9: '하늘', yer10: '잿빛 성',
   hikayeGiris: '어느 날 밤, 회색 구름이 물감 상자를 열고 색을 훔쳐 세상에 숨겼어요. 지나간 곳마다 회색이 됐어요.',

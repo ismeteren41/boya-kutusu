@@ -31,7 +31,13 @@ const RENKLER = ['#d62f3a', '#1565c0', '#3f8f1f', '#f57c00', '#8438b8', '#d69c00
                  '#04b9ce', '#5a58a1', '#b09bc6', '#006eee', '#df9b3b',
                  // Gri Kale
                  '#bc005c', '#4752bd', '#516a2d', '#975578', '#8a7700',
-                 '#326b6c', '#bf6a5b', '#505c87', '#c42a10', '#0d9f4e'];
+                 '#326b6c', '#bf6a5b', '#505c87', '#c42a10', '#0d9f4e',
+                 // Kusursuz ödülü: altın (metalik çizilir, cizim.js)
+                 '#b58c0c'];
+
+const ALTIN_RENK = 101;          // RENKLER içindeki yeri
+const RENK_ODUL_SAYISI = 100;    // level ödülü olan boyalar (1-100)
+const KUSURSUZ_HEDEF = 110;      // 100 level + 10 meydan okuma, hepsi 3 yıldız
 
 // Rengin yeri: yer 0'dan (TEMALAR sırası), sira o yerde 1-10. 0. boya hiçbir yere bağlı değildir.
 function renkYeri(no) { return { yer: Math.floor((no - 1) / 10), sira: (no - 1) % 10 + 1 }; }
@@ -65,10 +71,22 @@ const GOZLUKLER = [
   { id: 'sapli', zor: 'donusYok', bolum: 7, yildiz: 3 },
   { id: 'kaynak', zor: 'donusYok', bolum: 8, yildiz: 3 },
   { id: 'dalgic', zor: 'donusYok', bolum: 9, yildiz: 3 },
-  { id: 'maske', zor: 'donusYok', bolum: 10, yildiz: 3 }
+  { id: 'maske', zor: 'donusYok', bolum: 10, yildiz: 3 },
+  { id: 'altin', kusursuz: true }
 ];
 
+// 3 yıldızlı level ve meydan okuma sayısı (en çok 110). Yıldızlardan hesaplanır.
+function kusursuzSayisi(yildiz, zorYildiz) {
+  let n = 0;
+  for (let i = 0; i < RENK_ODUL_SAYISI; i++) if (yildiz && yildiz[i] === 3) n++;
+  const zor = (zorYildiz && zorYildiz.donusYok) || {};
+  for (let i = 0; i < KUSURSUZ_HEDEF - RENK_ODUL_SAYISI; i++) if (zor[i] === 3) n++;
+  return n;
+}
+function kusursuzMu(yildiz, zorYildiz) { return kusursuzSayisi(yildiz, zorYildiz) === KUSURSUZ_HEDEF; }
+
 function gozlukKazanildi(g, yildiz, zorYildiz) {
+  if (g.kusursuz) return kusursuzMu(yildiz, zorYildiz);
   const tablo = g.zor ? (zorYildiz && zorYildiz[g.zor]) || {} : yildiz;
   return (tablo[g.bolum - 1] || 0) >= g.yildiz;
 }
@@ -83,7 +101,7 @@ function acikGozlukler(yildiz, zorYildiz) {
 function rastgeleTakim(kayit, rastgele) {
   const sec = function (liste) { return liste[Math.floor(rastgele() * liste.length)]; };
   return {
-    renk: sec(acikRenkler(kayit.yildiz)), sekil: sec(SEKILLER), yuzTipi: sec(YUZLER),
+    renk: sec(acikRenkler(kayit.yildiz, kayit.zor)), sekil: sec(SEKILLER), yuzTipi: sec(YUZLER),
     gozluk: sec(acikGozlukler(kayit.yildiz, kayit.zor))
   };
 }
@@ -95,11 +113,13 @@ function yildizHesapla(hamle, hedef) {
 }
 
 // Açık renkler ayrıca saklanmaz, yıldızlardan hesaplanır: böylece hiç kaybolmaz.
-function acikRenkler(yildiz) {
+// zorYildiz verilmezse altın boya açık sayılmaz (Challenge yıldızları bilinmiyor).
+function acikRenkler(yildiz, zorYildiz) {
   const acik = [0];
-  for (let i = 0; i < RENKLER.length - 1; i++) {
+  for (let i = 0; i < RENK_ODUL_SAYISI; i++) {
     if (yildiz[i] === 3) acik.push(i + 1);
   }
+  if (kusursuzMu(yildiz, zorYildiz)) acik.push(ALTIN_RENK);
   return acik;
 }
 

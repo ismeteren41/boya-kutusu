@@ -202,6 +202,35 @@ const EFEKTLER = {
       duzen.kisma.gain.setTargetAtTime(1, simdi, 0.2);
     };
   },
+  // Kusursuz kutlaması (yaklaşık 5 sn): on yer için yükselen on çan, gözlük "çın"ı, sonra uzun akor.
+  // Anlar altin.js'teki ALTIN_ANLARI ile aynıdır. Dönen işlev sesi keser.
+  altinFanfar: function (duzen, t) {
+    const baglam = duzen.baglam;
+    const kesici = kazancKur(baglam, 1, duzen.efekt);
+    const cal = function (an, ayar) { notaCal(duzen, kesici, t + an, ayar); };
+    duzen.kisma.gain.setTargetAtTime(0.2, t, 0.05);
+    duzen.kisma.gain.setTargetAtTime(1, t + 4.8, 0.5);
+    cal(0, { frekans: 110, son: 55, sure: 0.7, ses: 0.35 });
+    [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760].forEach(function (frekans, i) {
+      cal(0.7 + i * 0.2, { frekans: frekans, tur: 'triangle', sure: 0.3, ses: 0.2 });
+      cal(0.7 + i * 0.2, { frekans: frekans * 2, sure: 0.16, ses: 0.05 });
+    });
+    [2093, 2637].forEach(function (frekans, i) { cal(2.85 + i * 0.07, { frekans: frekans, sure: 0.45, ses: 0.14 }); });
+    cal(3.3, { frekans: 160, son: 60, sure: 0.25, ses: 0.4 });
+    [[3.3, 392, 0.25], [3.55, 523, 0.25], [3.8, 659, 0.25]].forEach(function (a) {
+      cal(a[0], { frekans: a[1], tur: 'triangle', sure: a[2], ses: 0.3 });
+    });
+    [262, 523, 659, 784, 1047].forEach(function (frekans) {
+      cal(4.05, { frekans: frekans, tur: 'triangle', sure: 1.2, ses: 0.11, giris: 0.02 });
+    });
+    [1568, 2093, 2637, 3136].forEach(function (frekans, i) { cal(4.15 + i * 0.1, { frekans: frekans, sure: 0.5, ses: 0.07 }); });
+    return function () {
+      const simdi = baglam.currentTime;
+      kesici.gain.setTargetAtTime(0, simdi, 0.02);
+      duzen.kisma.gain.cancelScheduledValues(simdi);
+      duzen.kisma.gain.setTargetAtTime(1, simdi, 0.2);
+    };
+  },
   // Bölüm yenilikleri: hepsi kısa ve yumuşak.
   kum: function (duzen, t) { // kuma gömülüş
     hisirtiCal(duzen, t, { tur: 'lowpass', bas: 2600, son: 500, sure: 0.22, ses: 0.55 });
@@ -855,7 +884,7 @@ const Ses = (function () {
     }
     const sonuc = EFEKTLER[ad](duzen, t, deger);
     if (ad === 'kayma') kaymayiKes = sonuc;
-    if (ad === 'fanfar') fanfariKes = sonuc;
+    if (ad === 'fanfar' || ad === 'altinFanfar') fanfariKes = sonuc;
   }
 
   function ayarla(muzik, efekt) {

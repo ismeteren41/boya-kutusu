@@ -332,6 +332,11 @@ function kaymaSuresi(kareSayisi, kareBasi, enKisa, enUzun) {
   return Math.min(enUzun, Math.max(enKisa, kareSayisi * kareBasi));
 }
 
+// Kayma süresinde geçen zaman: bir ekran karesi en çok 50 ms sayılır. Kare az gelen ya da
+// takılan cihazda da küp yol boyunca görünür (ışınlanmaz); normal hızda süre aynıdır.
+const EN_UZUN_ADIM = 50;
+function ilerlemeAdimi(gecen, aralik) { return gecen + Math.max(0, Math.min(EN_UZUN_ADIM, aralik)); }
+
 // Kare kayarken ya da durduktan sonraki dinlenmede yeni hamle alınmaz.
 function hamleKilitli(kayiyor, simdi, dinlenmeBitis) {
   return kayiyor || simdi < dinlenmeBitis;

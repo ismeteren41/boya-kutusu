@@ -62,6 +62,8 @@ const BASARIMLAR = (function () {
   [1000, 10000].forEach(function (n) {
     ekle('kare' + n, n, 'kova', function (k, b) { return b.kare || 0; });
   });
+  // Büyük ödül: 100 level + 10 meydan okuma, hepsi 3 yıldız (dolap.js). Listede altın damga.
+  ekle('kusursuz', KUSURSUZ_HEDEF, 'kusursuz', function (k) { return kusursuzSayisi(k.yildiz, k.zor); });
   return liste;
 })();
 

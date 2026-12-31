@@ -305,6 +305,47 @@ function gozlukCiz(c, b, id, yerler, r, govde) {
     c.fillStyle = '#2b1650';
     c.fill('evenodd');
     ciz('#b58cff', 0.028);
+  } else if (id === 'altin') { // Kusursuz ödülü: altın çerçeve, elmas kesim camlar, küçük taç
+    const KOYU = '#5f4300', ALTIN = '#f2c230', ISIK = '#fff4b8';
+    const gen = tek ? r * 1.3 : r * 1.12, yuk = r * 0.98;
+    const koseler_ = [[-0.55, -1], [0.55, -1], [1, -0.42], [0.62, 0.62], [0, 1.08], [-0.62, 0.62], [-1, -0.42]]
+      .map(function (n) { return [n[0] * gen, n[1] * yuk]; });
+    const cokgen = function (noktalar) {
+      noktalar.forEach(function (n, i) { c[i ? 'lineTo' : 'moveTo'](n[0], n[1]); });
+      c.closePath();
+    };
+    // Saplar ve köprü: koyu sınırlı altın.
+    takim(KOYU, 0.07, gen * 0.92, yuk * 0.35);
+    takim(ALTIN, 0.034, gen * 0.92, yuk * 0.35);
+    mercek(function () { cokgen(koseler_); }, function () {
+      doldur('rgba(196,240,255,0.5)');
+      // Kesme yüzeyler: ortadaki küçük yüze kenarlardan açılan üçgenler, sırayla açık koyu.
+      koseler_.forEach(function (n, i) {
+        const s = koseler_[(i + 1) % koseler_.length];
+        c.beginPath();
+        cokgen([n, s, [s[0] * 0.45, s[1] * 0.45], [n[0] * 0.45, n[1] * 0.45]]);
+        doldur(i % 2 ? 'rgba(255,255,255,0.45)' : 'rgba(92,170,220,0.22)');
+      });
+      c.beginPath();
+      cokgen(koseler_);
+      ciz(KOYU, 0.078);
+      ciz(ALTIN, 0.048);
+      cizgi(-gen * 0.45, -yuk * 0.86, gen * 0.45, -yuk * 0.86, ISIK, 0.016);
+      cizgi(-gen * 0.42, -yuk * 0.28, -gen * 0.14, -yuk * 0.6, '#ffffff', 0.028);
+    });
+    // Taç: köprünün (tek gözde camın) üstünde, üç sivri ve taşları.
+    const tx = (sol.x + sag.x) / 2, ty = y - yuk - r * (tek ? 0.16 : -0.3), w = r * 0.82, h = r * 0.9;
+    c.beginPath();
+    [[-w, 0], [-w * 1.12, -h * 0.82], [-w * 0.45, -h * 0.42], [0, -h * 1.12], [w * 0.45, -h * 0.42], [w * 1.12, -h * 0.82], [w, 0]]
+      .forEach(function (n, i) { c[i ? 'lineTo' : 'moveTo'](tx + n[0], ty + n[1]); });
+    c.closePath();
+    ciz(KOYU, 0.042);
+    doldur(ALTIN);
+    cizgi(tx - w * 0.72, ty - h * 0.14, tx + w * 0.72, ty - h * 0.14, ISIK, 0.018);
+    [[-w * 1.12, -h * 0.82, '#ffffff'], [0, -h * 1.12, '#ff5d73'], [w * 1.12, -h * 0.82, '#ffffff']].forEach(function (n) {
+      daire(c, tx + n[0], ty + n[1], r * 0.17, KOYU);
+      daire(c, tx + n[0], ty + n[1], r * 0.115, n[2]);
+    });
   }
   c.restore();
 }
@@ -312,7 +353,7 @@ function gozlukCiz(c, b, id, yerler, r, govde) {
 // Gözlüğün tek başına küçük resmi (rozet, bölüm kutusu).
 function gozlukResmi(c, id, en, boy) {
   const b = Math.min(en / 0.82, boy / 0.46);
-  const x = en / 2 - b * 0.38, y = boy * (id === 'monokl' ? 0.3 : 0.5);
+  const x = en / 2 - b * 0.38, y = boy * (id === 'monokl' ? 0.3 : id === 'altin' ? 0.66 : 0.5); // taç üstte yer ister
   const iki = [{ x: x + b * 0.76 * 0.31, y: y }, { x: x + b * 0.76 * 0.69, y: y }];
   gozlukCiz(c, b, id, iki, b * 0.135, { x: x, en: b * 0.76 });
 }

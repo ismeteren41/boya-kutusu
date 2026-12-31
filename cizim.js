@@ -59,8 +59,9 @@ const KOMSULAR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 // kareler: [{x, y, no}], dolu(x,y): boyalı mı, tasar(x,y): boya o yana taşabilir mi.
 function boyaCiz(c, kareler, dolu, tasar, b, renk) {
   const kenar = Math.max(Math.min(1.5, b * 0.18), b * 0.06); // küçük harflerde kenar da küçülür
+  const altin = renk === RENKLER[ALTIN_RENK];
   [0, 1].forEach(function (kat) {
-    c.fillStyle = kat ? renk : tonla(renk, -0.3);
+    c.fillStyle = !kat ? tonla(renk, -0.3) : altin ? altinGecisi(c, b) : renk;
     c.beginPath();
     kareler.forEach(function (k) {
       const pay = KOMSULAR.map(function (d) { // üst, sağ, alt, sol
@@ -89,6 +90,7 @@ function boyaCiz(c, kareler, dolu, tasar, b, renk) {
       });
     });
   });
+  if (altin) altinPariltilari(c, kareler, b);
   // Ölçülü parlaklık: yalnız bazı üst kenarlarda kısa bir ışık.
   c.strokeStyle = 'rgba(255,255,255,0.42)';
   c.lineCap = 'round';
@@ -100,6 +102,33 @@ function boyaCiz(c, kareler, dolu, tasar, b, renk) {
     c.moveTo(x, k.y * b + b * 0.2);
     c.lineTo(x + b * (0.12 + karisik(k.no, 5) * 0.18), k.y * b + b * 0.19);
     c.stroke();
+  });
+}
+
+// Altın: çapraz parlak ve koyu şeritler. Geçiş tahtanın sol üstüne bağlıdır (b birimiyle), bu yüzden
+// yalnız bir bölgeyi yeniden boyamak da aynı resmi verir; düz boyayla aynı maliyette tek dolgudur.
+function altinGecisi(c, b) {
+  const boy = b * 24, g = c.createLinearGradient(0, 0, boy * 0.5, boy * 0.5);
+  const tonlar = ['#b58c0c', '#d9b02a', '#fff0a8', '#c99d15', '#a57c08'];
+  const adim = 1 / 30;
+  for (let i = 0; i <= 30; i++) g.addColorStop(i * adim, tonlar[i % tonlar.length]);
+  return g;
+}
+
+// Az sayıda sabit, dört köşeli parıltı: yalnız bazı karelerde, hep aynı yerde.
+function altinPariltilari(c, kareler, b) {
+  c.fillStyle = '#fffdf0';
+  kareler.forEach(function (k) {
+    if (karisik(k.no, 21) < 0.68) return;
+    const x = (k.x + 0.28 + karisik(k.no, 22) * 0.44) * b, y = (k.y + 0.3 + karisik(k.no, 23) * 0.4) * b;
+    const r = b * (0.1 + karisik(k.no, 24) * 0.06), d = r * 0.18;
+    c.beginPath();
+    c.moveTo(x, y - r);
+    c.quadraticCurveTo(x + d, y - d, x + r, y);
+    c.quadraticCurveTo(x + d, y + d, x, y + r);
+    c.quadraticCurveTo(x - d, y + d, x - r, y);
+    c.quadraticCurveTo(x - d, y - d, x, y - r);
+    c.fill();
   });
 }
 
@@ -844,6 +873,11 @@ function kupCiz(c, b, sahne) {
   kutu(x - 1, y - 1, en + 2, ust + on + 2, tonla(renk, -0.62), ust + 2); // ince sınır
   kutu(x, y, en, ust + on, tonla(renk, -0.34));                        // ön yüz
   kutu(x, y, en, ust, tonla(renk, 0.1));                               // üst yüz
+  if (renk === RENKLER[ALTIN_RENK]) { // altın küp: çapraz metal parıltısı
+    const g = c.createLinearGradient(x, y, x + en, y + ust);
+    [[0, '#d9b02a'], [0.3, '#fff0a8'], [0.5, '#d4a81f'], [0.75, '#c99d15'], [1, '#f6da6a']].forEach(function (d) { g.addColorStop(d[0], d[1]); });
+    kutu(x, y, en, ust, g);
+  }
   c.strokeStyle = 'rgba(255,255,255,0.5)';
   c.lineWidth = Math.max(1, b * 0.045);
   c.lineCap = 'round';

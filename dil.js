@@ -14,6 +14,8 @@ const OYUN_ADI = 'Paint Box';
 
 const METINLER = {
   tr: {
+    animasyonlar: 'Animasyonlar', istatistik: 'İstatistik', istYenilgi: 'Yenilgi', istBastan: 'Baştan', istGeri: 'Geri alma', istBitirme: 'Bitirme', sayimYazi: 'Bu level: yenilgi {y} · baştan {b} · geri alma {g}', sayimZorYazi: 'Bu level: yenilgi {y} · baştan {b}', istBos: 'Henüz kayıt yok. Bir level oyna, sayılar burada birikir.', istToplam: 'Toplam',
+    basarim_kusursuz: 'Kusursuz', basarimKosul_kusursuz: '100 level ve 10 Challenge’ın hepsinde 3 yıldız al', g_altin: 'Elmas taç', renkAltin: 'Altın', altinRaf: 'Kusursuz ödülü', kilitAltin: 'Bütün level ve Challenge’larda 3 yıldız al', altinYazi: '100 level, 10 Challenge: hepsi üç yıldız!', altinKullan: 'Hemen kullan', altinKapat: 'Kapat', altinIzle: 'Yeniden izle',
     basla: 'Başla', kilitOnce: 'Önce level {n} bitsin', s_ucgen: 'Üçgen',
     yer1: 'Liman', yer2: 'Orman', yer3: 'Çöl', yer4: 'Gece Şehri', yer5: 'Arı Kovanı', yer6: 'Sualtı', yer7: 'Şekerci', yer8: 'Maden', yer9: 'Gökyüzü', yer10: 'Gri Kale',
     hikayeGiris: 'Bir gece Gri Bulut boya kutusunu açtı, renkleri çalıp dünyaya sakladı. Geçtiği her yer griye döndü.',
@@ -148,6 +150,8 @@ const METINLER = {
     basarim_kare10000: 'Boya seli', basarimKosul_kare10000: 'Toplam 10.000 kare boya'
   },
   en: {
+    animasyonlar: 'Animations', istatistik: 'Statistics', istYenilgi: 'Fails', istBastan: 'Restarts', istGeri: 'Undos', istBitirme: 'Finishes', sayimYazi: 'This level: fails {y} · restarts {b} · undos {g}', sayimZorYazi: 'This level: fails {y} · restarts {b}', istBos: 'Nothing yet. Play a level and your numbers gather here.', istToplam: 'Total',
+    basarim_kusursuz: 'Flawless', basarimKosul_kusursuz: 'Get 3 stars on all 100 levels and all 10 Challenges', g_altin: 'Diamond crown', renkAltin: 'Gold', altinRaf: 'Flawless reward', kilitAltin: 'Get 3 stars on every level and Challenge', altinYazi: '100 levels, 10 Challenges: three stars on all!', altinKullan: 'Use now', altinKapat: 'Close', altinIzle: 'Watch again',
     basla: 'Start', kilitOnce: 'Finish level {n} first', s_ucgen: 'Triangle',
     yer1: 'Harbour', yer2: 'Forest', yer3: 'Desert', yer4: 'Night City', yer5: 'Beehive', yer6: 'Undersea', yer7: 'Sweet Shop', yer8: 'Mine', yer9: 'Sky', yer10: 'Grey Castle',
     hikayeGiris: 'One night Grey Cloud opened the paint box, stole the colours and hid them around the world. Everywhere it passed turned grey.',
